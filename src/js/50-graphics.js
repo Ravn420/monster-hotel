@@ -822,7 +822,7 @@ function lpStringLights(L,x0,x1,y,z,seed){
   if(i===0)ctx.moveTo(sx,sy);else ctx.lineTo(sx,sy);}
  ctx.stroke();
  for(let i=0;i<=n;i++){const t=i/n,sx=x0+(x1-x0)*t,sy=y+Math.sin(t*Math.PI)*13;
-  lpGlowDot(sx,sy+4,2.6,"rgba(255,190,110,.6)");}}
+  lpGlowDot(sx,sy+4,3.4,"rgba(255,190,110,.6)");}}
 function lpCobweb(L,x,y,s,z){
  ctx.strokeStyle="rgba(235,235,250,.55)";ctx.lineWidth=1.1;
  for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(x,y);
@@ -1480,7 +1480,23 @@ function lpRoomShellAtlas(q,kind){
  for(let tx=q.x;tx<q.x+q.w;tx+=190){
   if(lpAtlasDrawCrop("shell:"+pal,tx,q.y,Math.min(190,q.x+q.w-tx),q.h))drew=true;}
  if(!drew){ctx.restore();return false;}
- lpAtlasDrawCrop("room:"+room,q.x,q.y,q.w,q.h);
+ /* a7: guest/lobby overlays duplicate claim/picOffice furniture
+    in-game (wardrobe+bed+dresser stack, devil window twice) —
+    shell only there; coherent layout draws in claim/picOffice. */
+ if(room.indexOf("guest")!==0&&room!=="lobby"&&room!=="boarded")
+  lpAtlasDrawCrop("room:"+room,q.x,q.y,q.w,q.h);
+ if(room.indexOf("guest")===0){
+  /* window over bed headboard, string lights, rug: Concept A */
+  lpSprite(night?"furniture-window-night":"furniture-window-day",
+   q.x+82,q.y+12,52,58,false);
+  lpSprite("furniture-ghost-picture",q.x+16,q.y+18,28,36,false);
+  lpSprite("furniture-red-patterned-rug",q.x+44,q.y+q.h-38,104,26,false);
+  try{lpStringLights([],q.x+14,q.x+Math.min(q.w,190)-14,q.y+16,6,1);}catch(e){}
+ }
+ if(room==="lobby"){
+  try{lpStringLights([],q.x+40,q.x+340,q.y+16,6,1);
+      lpStringLights([],q.x+470,q.x+770,q.y+16,6,3);}catch(e){}
+ }
  const span=Math.max(1,Math.round(q.w/190));
  if(span>=2&&room.indexOf("guest")===0){
   lpSprite("furniture-armchair",q.x+206,q.y+q.h-96,64,56,false);
@@ -1746,7 +1762,7 @@ function picOfficeRoom(a){
      coffee-table x140 base30, devil-window x292, ghost x250,
      clock x420, soul shelf x452, rug x300 230x34 base12,
      reception x552 176x78 base74, key-rack x742, grandfather x806 */
-  jay71Sprite("furniture-devil-window",x0+292,top+12,104,80);
+  jay71Sprite("furniture-ghost-picture",x0+316,top+20,36,46);
   jay71Sprite("furniture-ghost-picture",x0+250,top+18,40,50);
   jay71Sprite("furniture-wall-clock",x0+420,top+18,40,50);
   jay71Sprite("furniture-soul-jar-shelf",x0+452,top+30,96,40);
@@ -2542,12 +2558,14 @@ function drawJayProps(){
     {x:px-ph/2,y:py-ph,w:ph,h:ph},{wall:py<fy-10});
    const _jc=itemCenter(c);rotSave(_jc.x,_jc.y,c,0,0);
    jayDraw(nm,px+c.dx,py+c.dy,ph,false);ctx.restore();};
-  if(!r.repaired){jp("prop-cobweb",lx,q.y+40,34);continue;}
+  if(!r.repaired){continue;} /* boards+cobweb in shell/60 */
   switch(r.kind){
-   case "guest":{const p=jayPick(["prop-luggage","prop-do-not-disturb",
-     S.phase==="night"?"prop-window-night":"prop-window-day"],id);
-     if(p.indexOf("window")>0)jp(p,rx,q.y+96,54);else jp(p,rx,fy,46);break;}
-   case "luxury":jp("prop-towel-stack",rx,fy,44);break;
+   case "guest":{const p=jayPick(["prop-luggage","prop-do-not-disturb"],id);
+     /* a7: prop on the door / front corner, never centre-front
+        over the bed; window already in shell layout */
+     if(p==="prop-do-not-disturb")jp(p,q.x+q.w-25,fy-64,26);
+     else jp(p,q.x+24,fy,30);break;}
+   case "luxury":jp("prop-towel-stack",q.x+24,fy,30);break;
    case "coffin":jp("prop-candle",lx,fy,48);break;
    case "wailing":if(id%2)jp("prop-window-devil",rx,q.y+96,56);
      else jp("prop-cobweb",lx,q.y+62,58);break;
@@ -6224,10 +6242,10 @@ function cosyGrade(F){
    Math.max(F.W,F.H)*.78);
   g.addColorStop(0,"rgba(255,190,110,0)");
   g.addColorStop(.72,"rgba(80,40,90,.10)");
-  g.addColorStop(1,"rgba(34,14,48,.34)");
+  g.addColorStop(1,"rgba(34,14,48,.22)");
   cosyGrade.g=g;}
  ctx.setTransform(1,0,0,1,0,0);
- ctx.fillStyle="rgba(255,176,102,.05)";ctx.fillRect(0,0,F.W,F.H);
+ ctx.fillStyle="rgba(255,176,102,.085)";ctx.fillRect(0,0,F.W,F.H);
  ctx.fillStyle=cosyGrade.g;ctx.fillRect(0,0,F.W,F.H);}
 
 function cosyClawMarks(x,y,s,alpha){
@@ -6694,17 +6712,17 @@ function drawMainFloor(){
   ctx._speech=true;
   {const _sg=mainItem("radioSign","📻 Radio sign",{x:940,y:344,w:88,h:30},{wall:true});
    itemSave(_sg);
-   ctx.fillStyle="#ffd98a";rr(940,344,88,30,7);ctx.fill();
-   ctx.strokeStyle="rgba(61,10,18,.7)";ctx.lineWidth=2;rr(940,344,88,30,7);ctx.stroke();
-   ctx.textAlign="center";ctx.font="900 14.5px Georgia";
-   ctx.fillStyle="#3d0a12";ctx.fillText("📻 RADIO",984,364);
+   ctx.fillStyle="#ffd98a";rr(948,346,72,21,6);ctx.fill();
+   ctx.strokeStyle="rgba(61,10,18,.7)";ctx.lineWidth=1.6;rr(948,346,72,21,6);ctx.stroke();
+   ctx.textAlign="center";ctx.font="900 11px Georgia";
+   ctx.fillStyle="#3d0a12";ctx.fillText("📻 RADIO",984,360);
    ctx.restore();}
   {const _sg=mainItem("officeSign","🏢 Office sign",{x:1034,y:344,w:90,h:30},{wall:true});
    itemSave(_sg);
-   ctx.fillStyle="#b8fff2";rr(1034,344,90,30,7);ctx.fill();
-   ctx.strokeStyle="rgba(10,40,34,.7)";rr(1034,344,90,30,7);ctx.stroke();
-   ctx.textAlign="center";ctx.font="900 14.5px Georgia";
-   ctx.fillStyle="#0a2822";ctx.fillText("🏢 OFFICE",1079,364);
+   ctx.fillStyle="#b8fff2";rr(1042,346,74,21,6);ctx.fill();
+   ctx.strokeStyle="rgba(10,40,34,.7)";ctx.lineWidth=1.6;rr(1042,346,74,21,6);ctx.stroke();
+   ctx.textAlign="center";ctx.font="900 11px Georgia";
+   ctx.fillStyle="#0a2822";ctx.fillText("🏢 OFFICE",1079,360);
    ctx.restore();}
   ctx._speech=false;
   ctx.textAlign="left";
@@ -7000,7 +7018,10 @@ function drawTvCameraFeeds(tv){
  const entries=cameraEntries();
  ctx.save();ctx.beginPath();rr(tv.x,tv.y,tv.w,tv.h,4);ctx.clip();
  if(!entries.length){
-  ctx.fillStyle="#0a1018";ctx.fillRect(tv.x,tv.y,tv.w,tv.h);
+  const _tg=ctx.createLinearGradient(tv.x,tv.y,tv.x,tv.y+tv.h);
+  _tg.addColorStop(0,"#5e2568");_tg.addColorStop(1,"#2e1a4c");
+  ctx.fillStyle=_tg;ctx.fillRect(tv.x,tv.y,tv.w,tv.h);
+  try{cosyDevilSilhouette(tv.cx,tv.y+tv.h*.42,tv.h*.34,.85);}catch(e){}
   for(let i=0;i<(perfLite?16:70);i++){const v=50+((i*73+((timeNow*9)|0)*31)%120);
    ctx.fillStyle="rgba("+v+","+v+","+(v+20)+",.5)";
    ctx.fillRect(tv.x+((i*37+((timeNow*23)|0))%tv.w),tv.y+((i*53)%tv.h),2,2);}
@@ -8803,7 +8824,7 @@ function drawGuestWardrobe(r,q,bg){
  const top=base-118,bot=base-14,h=bot-top;
  const _wc=wclaim?itemCenter(wclaim):{x:x+w/2,y:(top+bot)/2+wdy};
  rotSave(_wc.x,_wc.y,wclaim,0,wdy);
- if(!king&&jay71Sprite("furniture-wardrobe",x-2,top-6,w+11,bot-top+6,false,true)){
+ if(!king&&jay71Sprite("furniture-wardrobe",q.x+4,base-88,36,80,false,true)){
   ctx.restore();return;}
  const wood=king?"#efe6d2":lux?"#5d3a1e":"#6b4a2f",woodDark=king?"#d8cbb0":lux?"#462a14":"#503622",trim="#c9a86a";
  ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(x+w/2,base-11,w/2+5,5.5,0,0,7);ctx.fill();
@@ -8841,6 +8862,13 @@ function drawGuestWardrobe(r,q,bg){
  ctx.restore();}
 function drawGuestDoorTable(r,q){
  const tp=gridPlace(r,"doorTable",gridLayer(r).cols-4,2,2,1);
+ if(roomSpan(r)===1){ /* a7 coherent guest layout: nightstand+lamp
+   between wardrobe and bed hero, door zone clear */
+  const _tc0=itemCenter(tp.claim);rotSave(_tc0.x,_tc0.y,tp.claim,0,0);
+  const bb=backBase(q);
+  if(!jay71Sprite("furniture-nightstand",q.x+41,bb-54,24,48))
+   {ctx.fillStyle="#4a3423";rr(q.x+40,bb-44,28,36,3);ctx.fill();}
+  ctx.restore();return;}
  const base=tp.baseY,cx=tp.cx,topY=base-44,lux=r.kind==="luxury"||isKingRoom(r);
  const _tc=itemCenter(tp.claim);rotSave(_tc.x,_tc.y,tp.claim,0,0);
  ctx.translate(cx,base);ctx.scale(.9,.9);ctx.translate(-cx,-base);

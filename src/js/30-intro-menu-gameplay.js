@@ -2901,6 +2901,11 @@ function drawItemDepth(c){
   ctx.ellipse(g.cx,(g.bbox.y1+g.cy)/2+4,
    Math.max(6,(g.bbox.x1-g.bbox.x0)*.46),Math.max(2.5,g.ph*.045),0,0,7);
   ctx.fill();}
+ /* a7 Concept A: flat unrotated items are front-facing sprites —
+    footprint shadow only, no solid depth slab behind them (the
+    slab hid beds/furniture in every room). Rotated items keep
+    the full 3D body below. */
+ if(flat){ctx.restore();return;}
  /* every face of the solid body, far faces first, lit by
     which way each face actually points as he turns it */
  const faces=[];

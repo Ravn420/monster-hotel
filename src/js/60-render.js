@@ -31,28 +31,34 @@ function drawBasementSpaces(){
   const x=BASE_GX+sp.col*BASE_SQ,grow=sp.row===0?12:30,
    y=BASE_TOP+sp.row*190-grow,w=2*BASE_SQ,hh=148+grow;
   if(x+w<drawVisLeft||x>drawVisRight||y+hh<drawVisTop||y>drawVisBot)continue;
-  if(sp.unlocked){
-   ctx.strokeStyle="rgba(62,230,196,.4)";ctx.lineWidth=1.8;ctx.setLineDash([6,6]);
-   rr(x+3,y+3,w-6,hh-6,10);ctx.stroke();ctx.setLineDash([]);
-   ctx.fillStyle="rgba(184,255,242,.55)";ctx.font="800 11px system-ui";ctx.textAlign="center";
-   roomNameText("EMPTY SPACE",x+w/2,y+24);ctx.textAlign="left";continue;}
+  /* a7 Concept-A buildable plot: purple wall + checker foundation,
+     dashed gold outline, corner posts, one small pill — never a
+     giant black EMPTY SPACE box */
+  ctx.fillStyle="#3d2462";rr(x+3,y+3,w-6,hh-6,10);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.05)";
+  for(let sx=x+12;sx<x+w-8;sx+=24)ctx.fillRect(sx,y+3,10,hh*.52);
+  ctx.fillStyle="#f2e3c2";ctx.fillRect(x+3,y+hh*.52,w-6,hh*.14);
+  ctx.fillStyle="#c9a86a";ctx.fillRect(x+3,y+hh*.52,w-6,3);
+  for(let rI=0;rI<3;rI++){const ry=y+hh*.66+rI*hh*.11;
+   for(let cx=x+3,i=0;cx<x+w-3;cx+=26,i++){
+    ctx.fillStyle=(i+rI)%2?"#5a6d9e":"#e9e4d2";
+    ctx.fillRect(cx,ry,Math.min(26,x+w-3-cx),hh*.11+.5);}}
+  ctx.fillStyle="rgba(20,10,36,.38)";rr(x+3,y+3,w-6,hh-6,10);ctx.fill();
   const armed=basementUnlockArm&&basementUnlockArm.col===sp.col&&basementUnlockArm.row===sp.row;
-  ctx.fillStyle=armed?"#2a2118":"#141824";rr(x+3,y+3,w-6,hh-6,10);ctx.fill();
-  ctx.strokeStyle=armed?"#ffc857":"rgba(120,130,155,.65)";ctx.lineWidth=armed?3:2;
-  rr(x+3,y+3,w-6,hh-6,10);ctx.stroke();
-  /* buildable plot: dashed gold outline + corner posts, no error X */
-  ctx.strokeStyle="rgba(255,200,87,.45)";ctx.lineWidth=2;ctx.setLineDash([8,7]);
-  rr(x+12,y+12,w-24,hh-24,8);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle="rgba(255,200,87,.65)";
-  for(const[cxp,cyp]of[[x+12,y+12],[x+w-12,y+12],[x+12,y+hh-12],[x+w-12,y+hh-12]]){
-   ctx.beginPath();ctx.arc(cxp,cyp,3.4,0,7);ctx.fill();}
-  ctx.fillStyle="rgba(10,12,20,.82)";rr(x+w/2-72,y+52,144,44,12);ctx.fill();
-  ctx.strokeStyle=armed?"#ffc857":"rgba(255,200,87,.7)";ctx.lineWidth=1.6;
-  rr(x+w/2-72,y+52,144,44,12);ctx.stroke();
-  ctx.fillStyle="#ffe9a8";ctx.font="900 14px system-ui";ctx.textAlign="center";
-  roomNameText("🏚️ EMPTY SPACE",x+w/2,y+71);
-  ctx.fillStyle="#fff";ctx.font="900 13px system-ui";
-  ctx.fillText(armed?"🔓 Tap again · $"+cost:"🔒 Unlock · $"+cost,x+w/2,y+90);
+  ctx.strokeStyle=armed?"#ffc857":"rgba(255,200,87,.75)";ctx.lineWidth=armed?3:2;
+  ctx.setLineDash([8,7]);rr(x+10,y+10,w-20,hh-20,8);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#8a6a3a";
+  for(const[cxp,cyp]of[[x+10,y+10],[x+w-10,y+10],[x+10,y+hh-10],[x+w-10,y+hh-10]]){
+   ctx.fillRect(cxp-3,cyp-8,6,16);ctx.fillStyle="#c9a86a";
+   ctx.beginPath();ctx.arc(cxp,cyp-9,3.4,0,7);ctx.fill();ctx.fillStyle="#8a6a3a";}
+  const lbl=sp.unlocked?"🏚️ TAP TO BUILD"
+   :armed?"🔓 Tap again · $"+cost:"🏚️ TAP TO BUILD · $"+cost;
+  ctx.font="900 11px system-ui";ctx.textAlign="center";
+  const lw=Math.min(w-36,ctx.measureText(lbl).width+24);
+  ctx.fillStyle="rgba(16,18,34,.9)";rr(x+w/2-lw/2,y+hh/2-13,lw,26,13);ctx.fill();
+  ctx.strokeStyle="rgba(255,200,87,.85)";ctx.lineWidth=1.6;
+  rr(x+w/2-lw/2,y+hh/2-13,lw,26,13);ctx.stroke();
+  ctx.fillStyle="#ffe9a8";roomNameText(lbl,x+w/2,y+hh/2+4);
   ctx.textAlign="left";}}
 function drawFreezerRoom(){
  const q=basementRect("freezer");
@@ -175,13 +181,13 @@ function drawFreezerRoom(){
  ctx.stroke();
  ctx.restore();
  /* room name plate, like the morgue and lounge */
- const pillW=Math.min(q.w-30,420),pillX=q.x+(q.w-pillW)/2;
+ const pillW=Math.min(q.w-30,210),pillX=q.x+8;
  const _fs=baseItem("freezer","freezerSign","🏷️ Freezer sign",{x:pillX,y:q.y+5,w:pillW,h:29},{wall:true});
  itemSave(_fs);
- ctx.fillStyle="rgba(8,20,32,.94)";rr(pillX,q.y+5,pillW,29,9);ctx.fill();
- ctx.strokeStyle="#a9e6ff";ctx.lineWidth=1.8;rr(pillX,q.y+5,pillW,29,9);ctx.stroke();
- ctx.textAlign="center";ctx.fillStyle="#e6f7ff";ctx.font="900 12.5px system-ui";
- roomNameText("FREEZER",q.x+q.w/2,q.y+24);
+ ctx.fillStyle="rgba(8,20,32,.94)";rr(pillX,q.y+5,pillW,20,7);ctx.fill();
+ ctx.strokeStyle="#a9e6ff";ctx.lineWidth=1.8;rr(pillX,q.y+5,pillW,20,7);ctx.stroke();
+ ctx.textAlign="center";ctx.fillStyle="#e6f7ff";ctx.font="900 10.5px system-ui";
+ roomNameText("FREEZER",pillX+pillW/2,q.y+19);
  ctx.restore();ctx.textAlign="left";}
 
 function drawStorageRoom(){
@@ -193,7 +199,7 @@ function drawStorageRoom(){
  drawBasementSquares(q);
  const _st=baseItem("storage","storageSign","🏷️ Room 0 sign",{x:q.x+q.w/2-115,y:q.y+8,w:230,h:30},{wall:true});
  itemSave(_st);
- ctx.fillStyle="#cfc6ea";ctx.font="900 13px Georgia";ctx.textAlign="center";
+ ctx.fillStyle="#cfc6ea";ctx.font="900 10.5px Georgia";ctx.textAlign="center";
  roomNameText("ROOM 0 — FOOD + STORAGE",q.x+q.w/2,q.y+22);
  ctx.fillStyle="#9d92c4";ctx.font="800 8.5px system-ui";
  ctx.fillText("food here · fridge in the walk-in freezer",q.x+q.w/2,q.y+34);
@@ -452,18 +458,13 @@ function drawMorgueBlock(){
   ctx.fillStyle="rgba(210,238,255,.13)";ctx.beginPath();
   ctx.ellipse(px+58,floorY+4,44,5,0,0,7);ctx.fill();}
  /* room name plate, like the freezer and lounge */
- const pillW=Math.min(q.w-30,380),pillX=q.x+(q.w-pillW)/2;
+ const pillW=Math.min(q.w-30,190),pillX=q.x+8;
  const _ms=baseItem("morgue","morgueSign","🏷️ Morgue sign",{x:pillX,y:q.y+5,w:pillW,h:29},{wall:true});
  itemSave(_ms);
- ctx.fillStyle="rgba(10,22,36,.94)";rr(pillX,q.y+5,pillW,29,9);ctx.fill();
- ctx.strokeStyle="#a9e6ff";ctx.lineWidth=1.8;rr(pillX,q.y+5,pillW,29,9);ctx.stroke();
- ctx.textAlign="center";ctx.fillStyle="#e6f7ff";ctx.font="900 12.5px system-ui";
- roomNameText("❄️ MORGUE"+(lvl?" Lv"+lvl+" · "+bodies+"/"+morgueCap():""),q.x+q.w/2,q.y+19);
- ctx.fillStyle="#a8d4ea";ctx.font="800 8.5px system-ui";
- ctx.fillText(!lvl?"cold drawers + gurney · buy in the basement tab"
-  :lvl===1?"2×2 cold drawers · upgrade adds more"
-  :lvl===2?"3×3 drawers · tray + clipboard · upgrade: full wall"
-  :"full 4×4 drawer wall · widen to 4 for the exam section",q.x+q.w/2,q.y+30);
+ ctx.fillStyle="rgba(10,22,36,.94)";rr(pillX,q.y+5,pillW,20,7);ctx.fill();
+ ctx.strokeStyle="#a9e6ff";ctx.lineWidth=1.8;rr(pillX,q.y+5,pillW,20,7);ctx.stroke();
+ ctx.textAlign="center";ctx.fillStyle="#e6f7ff";ctx.font="900 10.5px system-ui";
+ roomNameText("❄️ MORGUE"+(lvl?" Lv"+lvl+" · "+bodies+"/"+morgueCap():""),pillX+pillW/2,q.y+19);
  ctx.restore();ctx.textAlign="left";}
 function drawTableBlock(){
  const q=basementRect("table");
@@ -638,17 +639,13 @@ function drawTableBlock(){
    cleaver(q.x+q.w-34,q.y+96,.9);cleaver(q.x+q.w-34,q.y+118,.9);ctx.restore();}
   if(busy)glow(TABLE.x-16,floorY-62+itemOff("base:table","choppingBlock").dy,52,"rgba(255,143,163,.8)",.30);}
  /* room name plate, like the morgue and freezer */
- const pillW=Math.min(q.w-30,420),pillX=q.x+(q.w-pillW)/2;
+ const pillW=Math.min(q.w-30,210),pillX=q.x+8;
  const _ts=baseItem("table","tableSign","🏷️ Chopping Board sign",{x:pillX,y:q.y+5,w:pillW,h:29},{wall:true});
  itemSave(_ts);
- ctx.fillStyle="rgba(36,16,14,.94)";rr(pillX,q.y+5,pillW,29,9);ctx.fill();
- ctx.strokeStyle="#ff8fab";ctx.lineWidth=1.8;rr(pillX,q.y+5,pillW,29,9);ctx.stroke();
- ctx.textAlign="center";ctx.fillStyle="#ffe9ee";ctx.font="900 12.5px system-ui";
- roomNameText("🔪 CHOPPING BOARD"+(lvl?" Lv"+lvl:""),q.x+q.w/2,q.y+19);
- ctx.fillStyle="#e8b8c0";ctx.font="800 8.5px system-ui";
- ctx.fillText(!lvl?"butcher's room · buy in the basement tab"
-  :busy?"chopping… then into the 🧊 freezer"
-  :"knocked out → chopped up → 🧊 walk-in freezer",q.x+q.w/2,q.y+30);
+ ctx.fillStyle="rgba(36,16,14,.94)";rr(pillX,q.y+5,pillW,20,7);ctx.fill();
+ ctx.strokeStyle="#ff8fab";ctx.lineWidth=1.8;rr(pillX,q.y+5,pillW,20,7);ctx.stroke();
+ ctx.textAlign="center";ctx.fillStyle="#ffe9ee";ctx.font="900 10.5px system-ui";
+ roomNameText("🔪 CHOPPING BOARD"+(lvl?" Lv"+lvl:""),pillX+pillW/2,q.y+19);
  ctx.restore();ctx.textAlign="left";}
 
 function drawDecoyBlock(){
@@ -707,9 +704,9 @@ function drawWorkersChillRoom(){
  drawBasementSquares(q,"rgba(62,230,196,.3)");
  const _ls=baseItem("relax","loungeSign","🏷️ Lounge sign",{x:q.x+22,y:q.y+5,w:q.w-44,h:29},{wall:true});
  itemSave(_ls);
- ctx.fillStyle="rgba(10,24,20,.94)";rr(q.x+22,q.y+5,q.w-44,29,9);ctx.fill();
- ctx.strokeStyle="#3ee6c4";ctx.lineWidth=1.8;rr(q.x+22,q.y+5,q.w-44,29,9);ctx.stroke();
- ctx.textAlign="center";ctx.fillStyle="#d8fff4";ctx.font="900 12.5px system-ui";
+ ctx.fillStyle="rgba(10,24,20,.94)";rr(q.x+22,q.y+5,q.w-44,20,7);ctx.fill();
+ ctx.strokeStyle="#3ee6c4";ctx.lineWidth=1.8;rr(q.x+22,q.y+5,q.w-44,20,7);ctx.stroke();
+ ctx.textAlign="center";ctx.fillStyle="#d8fff4";ctx.font="900 10.5px system-ui";
  roomNameText("🛋️ LOUNGE",q.x+q.w/2,q.y+19);
  ctx.fillStyle="#a8d8c8";ctx.font="800 8.5px system-ui";
  ctx.fillText("sleep on the couch on break · coffee · TV",q.x+q.w/2,q.y+30);
@@ -1457,7 +1454,7 @@ function drawStaticScene(F){
      /* 🏚️ boarded = dark unlit shell, not a furnished room behind
         planks: heavy blue-grey veil kills the cosy composite,
         two slim boards + a build pill say "tap to build" */
-     ctx.fillStyle="rgba(10,12,26,.78)";ctx.fillRect(q.x+3,q.y+3,q.w-6,q.h-6);
+     ctx.fillStyle="rgba(10,12,26,.42)";ctx.fillRect(q.x+3,q.y+3,q.w-6,q.h-6);
      ctx.fillStyle="rgba(70,90,140,.16)";ctx.fillRect(q.x+3,q.y+3,q.w-6,44);
      /* front-facing: three horizontal boards, no plank-X */
      for(const by of[q.y+56,q.y+92,q.y+128]){
@@ -1466,8 +1463,10 @@ function drawStaticScene(F){
       ctx.fillStyle="rgba(255,220,170,.18)";ctx.fillRect(q.x+14,by-8,q.w-28,4);
       ctx.fillStyle="#2b1c10";
       for(const nx of[q.x+28,q.x+q.w-28]){ctx.beginPath();ctx.arc(nx,by,3.2,0,7);ctx.fill();}}
-     ctx.fillStyle="#aeb9d4";ctx.font="800 15px system-ui";ctx.textAlign="center";
-     roomNameText(r.num,q.x+q.w/2,q.y+34);
+     ctx.fillStyle="rgba(10,8,20,.85)";rr(q.x+6,q.y+6,44,17,5);ctx.fill();
+     ctx.strokeStyle="rgba(201,168,106,.8)";ctx.lineWidth=1.2;rr(q.x+6,q.y+6,44,17,5);ctx.stroke();
+     ctx.fillStyle="#ffe9a8";ctx.font="900 10px system-ui";ctx.textAlign="center";
+     roomNameText(r.num,q.x+28,q.y+18.5);
      ctx.fillStyle="rgba(16,18,34,.88)";rr(q.x+q.w/2-58,q.y+q.h-46,116,24,12);ctx.fill();
      ctx.strokeStyle="rgba(255,200,87,.75)";ctx.lineWidth=1.6;
      rr(q.x+q.w/2-58,q.y+q.h-46,116,24,12);ctx.stroke();
@@ -1880,7 +1879,7 @@ function drawStaticScene(F){
      if(r.kind==="guest"||r.kind==="luxury")drawGuestWardrobe(r,q,null);
      const sbp=singleBedPlace(r),sbx=sbp.x,sbw=sbp.w,sbb=sbp.baseY;
      const _sbc=itemCenter(sbp.claim);rotSave(_sbc.x,_sbc.y,sbp.claim,0,0);
-     if(jay71Sprite("furniture-double-bed",sbx-4,sbb-96,sbw+8,96)){
+     if(jay71Sprite("furniture-double-bed",q.x+64,sbb-52,84,52)){
       ctx.restore();
       if(r.kind==="guest"||r.kind==="luxury")drawGuestDoorTable(r,q);
      }else{
@@ -2075,7 +2074,7 @@ function drawStaticScene(F){
        ctx.restore();
       }}
    if(r.kind==="lair")drawRobotStage(r,q,showInfo);
-   drawVentGrille(q.x+16,q.y+12,r.floor,r);
+   if(r.kind!=="guest"&&r.kind!=="luxury")if(r.kind!=="guest"&&r.kind!=="luxury")drawVentGrille(q.x+16,q.y+12,r.floor,r);
    if(roomSpan(r)>1&&ROOM_KINDS[r.kind].bookable)
      for(let seg=1;seg<roomSpan(r);seg++)
        drawVentGrille(q.x+seg*190+(crossesElev&&seg>=4-r.idx?190:0)+16,q.y+12,r.floor,r);
@@ -2140,14 +2139,16 @@ function drawStaticScene(F){
    if(r.kind!=="shop"&&r.kind!=="storage"&&r.kind!=="kitchen"&&r.kind!=="lair"){
     const kd=ROOM_KINDS[r.kind]||ROOM_KINDS.guest;
     const nm=kd.icon+" "+kd.label+" · "+r.num;
-    const wing=roomMainWing(r),ncx=wing.x+wing.w/2;
-    const ny=q.y+(r.kind==="kitchen"?48:r.kind==="lair"?40:5);
-    ctx.font="900 11.5px system-ui";
-    const nw=Math.min(wing.w-14,ctx.measureText(nm).width+22);
-    ctx.fillStyle="rgba(10,8,20,.88)";rr(ncx-nw/2,ny,nw,20,6);ctx.fill();
-    ctx.strokeStyle="#c9a86a";ctx.lineWidth=1.6;rr(ncx-nw/2,ny,nw,20,6);ctx.stroke();
-    ctx.fillStyle="#ffe9a8";ctx.textAlign="center";
-    roomNameText(nm,ncx,ny+14.5);ctx.textAlign="left";}
+    const wing=roomMainWing(r);
+    const ny=q.y+(r.kind==="kitchen"?48:r.kind==="lair"?40:26);
+    ctx.font="900 9.5px system-ui";
+    const nw=Math.min(wing.w-52,ctx.measureText(nm).width+16);
+    const nx=wing.x+6;
+    ctx.fillStyle="rgba(10,8,20,.82)";rr(nx,ny,nw,16,5);ctx.fill();
+    ctx.strokeStyle="rgba(201,168,106,.8)";ctx.lineWidth=1.2;rr(nx,ny,nw,16,5);ctx.stroke();
+    ctx.fillStyle="#ffe9a8";ctx.textAlign="left";
+    ctx.save();ctx.beginPath();ctx.rect(nx+4,ny,nw-8,16);ctx.clip();
+    roomNameText(nm,nx+8,ny+12);ctx.restore();ctx.textAlign="left";}
    if(lit)glow(q.x+q.w-21,q.y+q.h-108,30,"rgba(255,214,140,.85)",.5);
    if(r.kind==="worship"){
      const fanG=ghostFanGeom(r,q),
@@ -2599,7 +2600,7 @@ function drawRoomEffectsLive(){
     const stp=gridPlace(r,"stove",gridColOf(r,main.x)+4,0,3,2);
     const _stc2=itemCenter(stp.claim);rotSave(_stc2.x,_stc2.y,stp.claim,0,stp.dy);
     drawModernCooktop(stp.cx,base-70,1);ctx.restore();}}
-  drawVentGrille(q.x+16,q.y+12,r.floor,r);
+  if(r.kind!=="guest"&&r.kind!=="luxury")drawVentGrille(q.x+16,q.y+12,r.floor,r);
   if(roomSpan(r)>1&&ROOM_KINDS[r.kind].bookable)
    for(let seg=1;seg<roomSpan(r);seg++)
     drawVentGrille(q.x+seg*190+(crossesElev&&seg>=4-r.idx?190:0)+16,q.y+12,r.floor,r);

@@ -580,7 +580,7 @@ function barBottom(){const now=performance.now();
 let stageCssW=0,stageCssH=0;
 function dioramaZoom(viewWTarget){const W=(typeof stageCssW!=="undefined"&&stageCssW)||window.innerWidth||360,
   H=(typeof stageCssH!=="undefined"&&stageCssH)||window.innerHeight||640;
- return H>W?clamp(560*W/(H*(viewWTarget||440)),.8,1.7):1.05;}
+ return H>W?clamp(560*W/(H*(viewWTarget||440)),.52,1.7):1.05;}
 function readableZoomFloor(){return dioramaZoom(470);}
 function defaultCamZoom(){return dioramaZoom(440);}
 let camZoom=(SETTINGS.camZoom>0?Math.max(SETTINGS.camZoom,readableZoomFloor()):defaultCamZoom()),camZoomTarget=camZoom;
