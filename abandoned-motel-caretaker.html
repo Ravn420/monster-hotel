@@ -103,9 +103,9 @@ canvas{position:absolute;top:0;left:0;display:block;width:100%;height:100%;min-h
 #worldIcons button small{font-size:9.5px;font-weight:900;margin-left:1px;color:#ffe9b8}
 #worldIcons button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* 🎮 tap-a-name list: switch person/monster fast */
-#charListBtn{position:absolute;left:8px;top:calc(var(--topbar-h,64px) + 8px);z-index:10;
- min-height:44px;padding:8px 14px;border-radius:999px;font-weight:900;font-size:15px;
- color:#d9fff4;background:rgba(10,32,28,.92);border:2px solid var(--teal,#3ee6c4);
+#charListBtn{position:absolute;left:8px;top:calc(var(--topbar-h,64px) + 6px);z-index:10;
+ min-height:38px;padding:6px 11px;border-radius:999px;font-weight:900;font-size:13px;
+ color:#d9fff4;background:rgba(10,32,28,.82);border:2px solid var(--teal,#3ee6c4);
  box-shadow:0 6px 18px rgba(0,0,0,.55);cursor:pointer}
 #charListBtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #charList{position:absolute;left:8px;top:calc(var(--topbar-h,64px) + 60px);z-index:10;
@@ -1420,7 +1420,8 @@ details.setHow summary{color:#fff}
 .picPill .picBar{width:34px;height:7px;border-radius:99px;background:rgba(0,0,0,.45);overflow:hidden}
 .picPill .picBar i{display:block;height:100%;background:linear-gradient(90deg,#b388ff,#ff9ec4);border-radius:99px}
 @media(max-width:760px){.picPill{padding:2px 5px;font-size:11px}.picPill .picBar{display:none}
- .picPill.picHideS{display:none}.topNow{max-width:102px;overflow:hidden}
+ .picPill.picHideS{display:none}.topNow{max-width:124px;overflow:visible}
+ .topNow b{font-size:12.5px}.topNow span{font-size:11px}
  .topNow b{font-size:11.5px;white-space:nowrap}.topNow span{display:none}
  .picPills{gap:3px;padding:0 2px}}
 #picDock{position:absolute;left:0;right:0;bottom:0;z-index:12;display:flex;justify-content:center;
