@@ -493,15 +493,15 @@ function lpTri(L,a,b,c,col,z){
 /* textured front face: subdivided facet grid, pattern per cell */
 function lpTexQuad(L,x,y,w,h,z,tex,base){
  const det=LP.det?1:.55;
- let cols=Math.max(2,Math.round(w/26*det)),rows=Math.max(2,Math.round(h/24*det));
- if(tex==="stripes"){cols=Math.max(2,Math.round(w/30*det));rows=2;}
- if(tex==="checker"){cols=Math.max(2,Math.round(w/30));rows=Math.max(2,Math.round(h/18));}
+ let cols=Math.max(2,Math.round(w/17*det)),rows=Math.max(2,Math.round(h/16*det));
+ if(tex==="stripes"){cols=Math.max(2,Math.round(w/15*det));rows=Math.max(2,Math.round(h/22*det));}
+ if(tex==="checker"){cols=Math.max(2,Math.round(w/17));rows=Math.max(2,Math.round(h/12));}
  if(tex==="books")rows=Math.max(2,Math.round(h/26));
  const pal=["#c1272d","#2e7d6b","#e8a13a","#5b4a9e","#3a6ea8","#b56576","#7a4a26","#e8dcc8"];
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
   const cx=x+w*c/cols,cy=y+h*r/rows,cw=w/cols,ch=h/rows;
   let col=base;
-  if(tex==="stripes")col=c%2?lpShade(base,1.16):lpShade(base,.86);
+  if(tex==="stripes")col=c%2?lpShade(base,1.14+lpHash(c,r)*.08):lpShade(base,.84+lpHash(r,c)*.07);
   else if(tex==="checker")col=(c+r)%2?"#46598a":"#e9e4d2";
   else if(tex==="wood")col=lpShade(base,.88+lpHash(c*3,r*7)*.3);
   else if(tex==="quilt")col=lpShade(base,.82+((c+r)%3)*.14);
@@ -511,7 +511,9 @@ function lpTexQuad(L,x,y,w,h,z,tex,base){
   else if(tex==="books")col=pal[Math.floor(lpHash(c*13,r*29)*pal.length)];
   else if(tex==="rug")col=(c===0||r===0||c===cols-1||r===rows-1)?lpShade(base,.72)
    :((c+r)%2?lpShade(base,1.14):base);
-  lpQuad(L,[cx,cy],[cx+cw,cy],[cx+cw,cy+ch],[cx,cy+ch],col,z,.05);}}
+  lpQuad(L,[cx,cy],[cx+cw,cy],[cx+cw,cy+ch],[cx,cy+ch],col,z,.05);
+  if(tex==="stripes"&&LP.det&&(c+r)%2===0){const mx=cx+cw/2,my=cy+ch/2,ds=Math.min(cw,ch)*.22;
+   lpFace(L,[[mx,my-ds],[mx+ds*.7,my],[mx,my+ds],[mx-ds*.7,my]],lpShade(base,1.34),z+.02);}}}
 /* box mesh: front face at z, depth d toward back-right-up */
 function lpBox(L,x,y,w,h,d,col,z,tex){
  d=d==null?Math.min(14,w*.16):d;
@@ -535,20 +537,20 @@ function lpPrism(L,cx,baseY,w,h,d,col,z,tex){ /* tapered box */
     lpShade(col,.9+((r%2)*.18)),z,.05);}}
  else lpQuad(L,[cx-tw/2,baseY-h],[cx+tw/2,baseY-h],[cx+w/2,baseY],[cx-w/2,baseY],col,z);}
 function lpCone(L,cx,baseY,r,h,col,z,seg){
- seg=seg||(LP.det?8:6);
+ seg=seg||(LP.det?12:8);
  for(let i=0;i<seg;i++){const a0=Math.PI*i/seg,a1=Math.PI*(i+1)/seg;
   const x0=cx+Math.cos(a0)*r,x1=cx+Math.cos(a1)*r;
   const sh=.72+.5*Math.abs(Math.sin((a0+a1)/2));
   lpTri(L,[x0,baseY],[x1,baseY],[cx,baseY-h],lpShade(col,sh),z);}}
 function lpSphere(L,cx,cy,r,col,z,ry){
- ry=ry||r;const lon=r<9?6:7,lat=3;
+ ry=ry||r;const lon=r<13?7:(LP.det?9:7),lat=r<13?4:(LP.det?5:4);
  for(let j=0;j<lat;j++){const p0=Math.PI*j/lat,p1=Math.PI*(j+1)/lat;
   for(let i=0;i<lon;i++){const a0=Math.PI*i/lon,a1=Math.PI*(i+1)/lon;
    const pt=(p,a)=>[cx+Math.cos(a)*Math.sin(p)*r,cy-Math.cos(p)*ry];
-   const sh=.68+.55*Math.sin((a0+a1)/2)*Math.sin((p0+p1)/2)+.18*Math.cos((p0+p1)/2);
+   const sh=.7+.42*Math.sin((a0+a1)/2)*Math.sin((p0+p1)/2)+.13*Math.cos((p0+p1)/2)+(lpHash(i*3+j,j*7+i)-.5)*.06;
    lpQuad(L,pt(p0,a0),pt(p0,a1),pt(p1,a1),pt(p1,a0),lpShade(col,sh),z,.03);}}}
 function lpCyl(L,cx,baseY,r,h,col,z){
- const seg=LP.det?8:6;
+ const seg=LP.det?12:8;
  for(let i=0;i<seg;i++){const a0=Math.PI*i/seg,a1=Math.PI*(i+1)/seg;
   const x0=cx+Math.cos(a0)*r,x1=cx+Math.cos(a1)*r;
   const sh=.7+.5*Math.abs(Math.sin((a0+a1)/2));
@@ -564,7 +566,7 @@ function lpRender(L){
    for(const p of f.p){mx=Math.max(mx,p[0]);my=Math.max(my,p[1]);nx=Math.min(nx,p[0]);ny=Math.min(ny,p[1]);}
    if((mx-nx)*(my-ny)>900){ctx.strokeStyle="rgba(18,8,28,.16)";ctx.lineWidth=.7;ctx.stroke();}}}}
 function lpShadow(x,baseY,w){
- ctx.fillStyle="rgba(16,6,26,.34)";ctx.beginPath();
+ ctx.fillStyle="rgba(16,6,26,.30)";ctx.beginPath();
  ctx.ellipse(x,baseY+2,w*.46,Math.max(2.4,w*.07),0,0,7);ctx.fill();}
 function lpGlowDot(x,y,r,col){
  const g=ctx.createRadialGradient(x,y,0,x,y,r*3.2);
@@ -577,7 +579,12 @@ function lpBed(L,x,baseY,w,h,z,blanket){
  lpBox(L,x,baseY-h*.92,w*.16,h*.92,8,"#5d3a20",z,"wood"); /* headboard */
  lpBox(L,x+w*.1,baseY-h*.52,w*.9,h*.34,12,"#e8e0cc",z+.1); /* mattress */
  lpBox(L,x+w*.34,baseY-h*.56,w*.66,h*.42,12,blanket||"#7a1f4d",z+.2,"quilt");
- lpBox(L,x+w*.14,baseY-h*.64,w*.2,h*.16,8,"#fff6e0",z+.3); /* pillow */
+ lpSphere(L,x+w*.24,baseY-h*.58,w*.13,"#fff6e0",z+.3,h*.11); /* plump pillows */
+ lpSphere(L,x+w*.24,baseY-h*.5,w*.11,"#f2e3c2",z+.32,h*.09);
+ for(let i=0;i<4;i++)lpQuad(L,[x+w*(.4+i*.15),baseY-h*.56],[x+w*(.47+i*.15),baseY-h*.56],
+  [x+w*(.42+i*.15),baseY-h*.16],[x+w*(.36+i*.15),baseY-h*.16],lpShade(blanket||"#7a1f4d",1.22),z+.26,.03); /* quilt folds */
+ lpBox(L,x+w*.1,baseY-h*.92,w*.05,h*.92,6,"#8a5a30",z+.05,"wood");
+ lpSphere(L,x+w*.12,baseY-h*.96,4,"#e8c15a",z+.2);
  lpBox(L,x+w*.08,baseY-h*.2,w*.92,h*.2,10,"#4a2c16",z+.15,"wood");
  lpBox(L,x+w*.12,baseY-4,6,4,4,"#2e1a0e",z+.2);lpBox(L,x+w*.9,baseY-4,6,4,4,"#2e1a0e",z+.2);}
 function lpSofa(L,x,baseY,w,h,z,col,arm){
@@ -586,22 +593,29 @@ function lpSofa(L,x,baseY,w,h,z,col,arm){
  lpBox(L,x+w*.06,baseY-h*.52,w*.88,h*.34,14,col,z+.2,"quilt"); /* seat */
  lpBox(L,x,baseY-h*.72,w*.14,h*.72,14,lpShade(col,1.08),z+.3,"quilt");
  lpBox(L,x+w*.86,baseY-h*.72,w*.14,h*.72,14,lpShade(col,1.08),z+.3,"quilt");
- if(!arm){lpBox(L,x+w*.2,baseY-h*.78,w*.2,h*.3,6,"#e8a13a",z+.25);
-  lpBox(L,x+w*.62,baseY-h*.78,w*.2,h*.3,6,"#c1272d",z+.25);}}
+ for(let i=0;i<3;i++)lpBox(L,x+w*(.13+i*.27),baseY-h*.82,w*.24,h*.34,7,lpShade(col,1.1),z+.22,"quilt"); /* back cushions */
+ lpSphere(L,x+w*.07,baseY-h*.72,w*.08,lpShade(col,1.2),z+.35,h*.14); /* rolled arms */
+ lpSphere(L,x+w*.93,baseY-h*.72,w*.08,lpShade(col,1.2),z+.35,h*.14);
+ if(!arm){lpBox(L,x+w*.2,baseY-h*.74,w*.17,h*.26,6,"#e8a13a",z+.3,"quilt");
+  lpBox(L,x+w*.63,baseY-h*.74,w*.17,h*.26,6,"#c1272d",z+.3,"quilt");}}
 function lpWardrobe(L,x,baseY,w,h,z){
  lpBox(L,x,baseY-h,w,h,12,"#5d3a20",z,"wood");
  lpBox(L,x+w*.06,baseY-h*.94,w*.4,h*.86,4,"#6e4526",z+.1,"wood");
  lpBox(L,x+w*.54,baseY-h*.94,w*.4,h*.86,4,"#65401f",z+.1,"wood");
  lpSphere(L,x+w*.48,baseY-h*.5,2.2,"#e8c15a",z+.3);
  lpSphere(L,x+w*.56,baseY-h*.5,2.2,"#e8c15a",z+.3);
- lpBox(L,x-w*.03,baseY-h-4,w*1.06,6,12,"#4a2c16",z+.05,"wood");}
+ lpBox(L,x-w*.03,baseY-h-4,w*1.06,6,12,"#4a2c16",z+.05,"wood");
+ lpBox(L,x+w*.1,baseY-h*.9,w*.32,h*.78,2,"#7d5230",z+.16,"wood");
+ lpBox(L,x+w*.58,baseY-h*.9,w*.32,h*.78,2,"#75502c",z+.16,"wood");
+ lpBox(L,x+w*.04,baseY-5,w*.1,5,8,"#2e1a0e",z+.1);lpBox(L,x+w*.86,baseY-5,w*.1,5,8,"#2e1a0e",z+.1);}
 function lpShelf(L,x,baseY,w,h,z,kind){
  lpBox(L,x,baseY-h,w,h,10,"#4a2c16",z,"wood");
  const rows=3;
  for(let r=0;r<rows;r++){const ry=baseY-h+h*(r+1)/rows;
   if(kind==="jars"){for(let i=0;i<4;i++){
     const jx=x+w*(.14+i*.24),jc=["#3ee6c4","#b388ff","#ffc857","#ff8fa3"][(i+r)%4];
-    lpSphere(L,jx,ry-h*.09,w*.07,jc,z+.2,w*.09);
+    lpCyl(L,jx,ry-2,w*.055,h*.16,jc,z+.18);
+    lpSphere(L,jx,ry-h*.09,w*.06,jc,z+.2,w*.07);
     lpBox(L,jx-3,ry-h*.2,6,5,3,"#8a6a3a",z+.2);}}
   else lpTexQuad(L,x+4,ry-h/rows+4,w-8,h/rows-8,z+.1,"books","#7a4a26");
   lpBox(L,x+2,ry-3,w-4,4,8,"#6e4526",z+.15,"wood");}}
@@ -619,7 +633,10 @@ function lpDesk(L,x,baseY,w,h,z){
  lpBox(L,x-w*.02,baseY-h,w*1.04,h*.16,16,"#8a5a30",z+.2,"wood");
  lpBox(L,x+w*.07,baseY-h*.72,w*.36,h*.52,4,"#4a2c6e",z+.1,"panels");
  lpBox(L,x+w*.57,baseY-h*.72,w*.36,h*.52,4,"#4a2c6e",z+.1,"panels");
- lpSphere(L,x+w*.5,baseY-h-4,4,"#e8c15a",z+.4);}
+ lpSphere(L,x+w*.5,baseY-h-4,4,"#e8c15a",z+.4);
+ lpBox(L,x+w*.12,baseY-h-3,w*.2,4,6,"#f2e3c2",z+.35); /* ledger */
+ lpBox(L,x+w*.68,baseY-h-6,w*.14,6,6,"#c1272d",z+.35,"quilt"); /* book */
+ for(let i=0;i<2;i++)lpBox(L,x+w*(.1+i*.5),baseY-h*.66,w*.4,3,3,"#c9a86a",z+.22);}
 function lpLamp(L,x,baseY,w,h,z,shade){
  lpCyl(L,x+w/2,baseY,w*.3,4,"#3a2c1c",z);
  lpBox(L,x+w*.46,baseY-h*.78,w*.08,h*.78,3,"#5d4a2a",z);
@@ -637,7 +654,9 @@ function lpRug(L,x,baseY,w,h,z,col){
  /* flat rug on floor band: perspective quads */
  const inset=w*.06;
  lpTexQuad(L,x,baseY-h,w,h,z,"rug",col||"#a3132e");
- lpQuad(L,[x,baseY-h],[x+w,baseY-h],[x+w-inset,baseY-h-5],[x+inset,baseY-h-5],lpShade(col||"#a3132e",.8),z-.05);}
+ lpQuad(L,[x,baseY-h],[x+w,baseY-h],[x+w-inset,baseY-h-5],[x+inset,baseY-h-5],lpShade(col||"#a3132e",.8),z-.05);
+ if(LP.det)for(let i=0;i<Math.max(3,Math.round(w/26));i++){const dx=x+w*(i+.5)/Math.max(3,Math.round(w/26));
+  lpFace(L,[[dx,baseY-h*.62],[dx+5,baseY-h*.42],[dx,baseY-h*.22],[dx-5,baseY-h*.42]],"#e8c15a",z+.05);}}
 function lpWindow(L,x,y,w,h,z,night,devil){
  lpBox(L,x-3,y-3,w+6,h+6,5,"#4a2c16",z,"wood");
  const sky=devil?"#5e1220":night?"#1c2a4a":"#a8d2f0";
@@ -909,12 +928,14 @@ function lpCharacter(name,x,y,h,flip,squash,walkPh){
  const P=(lx,ly)=>[lx*s,ly*s];
  /* cape / wings behind */
  if(c.kind==="vampire"||c.kind==="caretaker"){
-  lpQuad(L,P(-24,-104),P(24,-104),P(32,-6),P(-32,-6),
-   c.kind==="vampire"?"#5e1220":"#2c1c4a",1,.03);}
+  lpQuad(L,P(-22,-100),P(22,-100),P(36,-4),P(-36,-4),
+   c.kind==="vampire"?"#5e1220":"#2c1c4a",1,.03);
+  lpQuad(L,P(-22,-100),P(0,-94),P(0,-4),P(-36,-4),lpShade(c.kind==="vampire"?"#5e1220":"#2c1c4a",1.25),1.05,.03);}
  if(c.kind==="demon"||c.kind==="gargoyle"){
   for(const d of[-1,1]){
-   lpTri(L,P(d*14,-92),P(d*52,-118),P(d*44,-78),"#7a2a3a",1);
-   lpTri(L,P(d*14,-84),P(d*44,-78),P(d*38,-56),"#5e1f2c",1);}}
+   lpTri(L,P(d*12,-90),P(d*56,-124),P(d*48,-92),"#7a2a3a",1);
+   lpTri(L,P(d*12,-84),P(d*48,-92),P(d*40,-66),"#8e3448",1);
+   lpTri(L,P(d*12,-76),P(d*40,-66),P(d*34,-48),"#5e1f2c",1);}}
  if(c.kind==="spider"){
   for(const d of[-1,1])for(let i=0;i<3;i++){
    lpTri(L,P(d*12,-58+i*12),P(d*(44+i*6),-78+i*20),P(d*(46+i*6),-70+i*20),"#2c1c3a",1);}}
@@ -925,10 +946,15 @@ function lpCharacter(name,x,y,h,flip,squash,walkPh){
   /* legs + shoes, walk swing */
   for(const d of[-1,1]){
    const sw=d*swing,lx=d*10*s+sw*.6;
-   lpBox(L,lx-8*s,-46*s+Math.abs(sw)*.24,16*s,42*s,7*s,c.bottom,2);
-   lpBox(L,lx-9*s+sw*.3,-8*s+Math.abs(sw)*.24,20*s,8*s,8*s,"#241a12",2.2);}
+   lpPrism(L,lx,-4*s+Math.abs(sw)*.24,15*s,38*s,7*s,c.bottom,2);
+   lpSphere(L,lx+sw*.3,-5*s+Math.abs(sw)*.24,10*s,"#241a12",2.2,6*s);}
   /* torso tapered mesh */
-  lpPrism(L,0,-42*s,54*s,58*s,11*s,c.top,3,c.kind==="mummy"?"quilt":null);
+  lpPrism(L,0,-38*s,48*s,54*s,11*s,c.top,3,c.kind==="mummy"?"quilt":null);
+  lpTri(L,P(-13,-92),P(0,-78),P(-2,-92),"#fff6e0",3.45); /* collar V */
+  lpTri(L,P(13,-92),P(2,-92),P(0,-78),"#f2e3c2",3.45);
+  for(let i=0;i<3;i++)lpSphere(L,0,(-72+i*11)*s,2.2*s,"#e8c15a",3.55);
+  lpBox(L,-19*s,-46*s,38*s,6*s,4*s,"#3a2412",3.5); /* belt */
+  lpBox(L,-5*s,-46*s,10*s,6*s,4*s,"#e8c15a",3.6);
   if(c.kind==="skeleton")for(let i=0;i<3;i++)
    lpBox(L,-16*s,(-88+i*13)*s,32*s,4*s,3*s,"#f2ecd8",3.4);
   if(c.acc==="collar")lpBox(L,-8*s,-100*s,16*s,9*s,3*s,"#ffffff",3.5);
@@ -937,28 +963,32 @@ function lpCharacter(name,x,y,h,flip,squash,walkPh){
   /* arms */
   for(const d of[-1,1]){
    const sw=-d*swing*.8;
-   lpBox(L,d*30*s-7*s+sw*.4,-96*s,14*s,44*s,7*s,lpShade(c.top,.88),d<0?2.6:3.6);
-   lpSphere(L,d*30*s+sw*.4,-50*s,8*s,c.skin,d<0?2.7:3.7);}
+   lpQuad(L,P(d*20-6,-90),P(d*20+7,-90),P(d*29+5+sw/s*.4,-52),P(d*29-6+sw/s*.4,-52),
+    lpShade(c.top,.9),d<0?2.6:3.6,.04);
+   lpSphere(L,d*29*s+sw*.4,-49*s,7.5*s,c.skin,d<0?2.7:3.7);}
   if(c.kind==="caretaker"){ /* giant gold key in front hand */
    lpSphere(L,34*s,-44*s,7*s,"#e8c15a",4.2);
    lpBox(L,32*s,-44*s,4*s,26*s,3*s,"#e8c15a",4.2);
    lpBox(L,34*s,-24*s,11*s,4*s,3*s,"#e8c15a",4.2);}
   if(c.acc==="phone")lpBox(L,26*s,-78*s,13*s,22*s,3*s,"#141824",4.2,"metal");}
  /* head: faceted sphere, big readable face */
- const hy=-118*s,hr=27*s;
+ const hy=-114*s,hr=32*s;
  if(c.kind==="monster"&&lpHash(name.length,9)>.45){ /* one-eye blob */
-  lpSphere(L,0,-104*s,32*s,c.skin,5,34*s);
-  lpSphere(L,0,-112*s,13*s,"#ffffff",6);
-  lpSphere(L,2*s,-112*s,6.5*s,"#241626",6.2);
-  lpSphere(L,4*s,-115*s,2.2*s,"#ffffff",6.3);
+  lpSphere(L,0,-100*s,36*s,c.skin,5,38*s);
+  lpSphere(L,0,-108*s,15*s,"#ffffff",6);
+  lpSphere(L,2*s,-108*s,7.5*s,"#241626",6.2);
+  lpSphere(L,5*s,-112*s,2.8*s,"#ffffff",6.3);lpSphere(L,-3*s,-103*s,1.6*s,"#ffffff",6.3);
  }else{
   lpSphere(L,0,hy,hr,c.skin,5,hr*1.04);
   /* hair cap / ears / horns */
   if(c.kind==="werewolf"||c.kind==="demon"||c.kind==="gargoyle"||c.kind==="vampire"||c.kind==="caretaker"){
-   for(const d of[-1,1])lpCone(L,d*20*s,hy-14*s,8*s,20*s,
-    c.kind==="werewolf"?c.hair:c.kind==="demon"||c.kind==="gargoyle"?"#e8dcc0":c.skin,4.6);}
+   for(const d of[-1,1]){lpCone(L,d*24*s,hy-12*s,9*s,24*s,
+    c.kind==="werewolf"?c.hair:c.kind==="demon"||c.kind==="gargoyle"?"#e8dcc0":c.skin,4.6);
+    if(c.kind==="demon"||c.kind==="gargoyle")lpCone(L,d*28*s,hy-30*s,6*s,16*s,"#e8dcc0",4.6);}}
   if(c.kind!=="skeleton"&&c.kind!=="ghost"&&c.kind!=="pumpkin"&&c.kind!=="werewolf")
-   lpSphere(L,0,hy-11*s,hr*.94,c.hair,5.4,hr*.66);
+   {lpSphere(L,0,hy-13*s,hr*.96,c.hair,5.4,hr*.68);
+   for(let i=0;i<5;i++)lpSphere(L,(-22+i*11)*s,hy-16*s,9*s,c.hair,5.55,8*s); /* fringe scallops */
+   for(const d of[-1,1])lpSphere(L,d*28*s,hy-2*s,9*s,c.hair,5.3,15*s);} /* side locks */
   if(c.acc==="bun")lpSphere(L,0,hy-30*s,11*s,c.hair,5.5);
   if(c.kind==="pumpkin")lpCyl(L,0,hy-24*s,4*s,12*s,"#2e7d4f",5.6);
   if(c.kind==="franken"){for(const d of[-1,1])
@@ -968,13 +998,15 @@ function lpCharacter(name,x,y,h,flip,squash,walkPh){
    lpBox(L,-24*s,(hy/s-18+i*15)*s,48*s,6*s,3*s,"#d8c8a8",5.7);
   lpRender(L);L.length=0; /* head mesh down; face strokes over it */
   /* eyes */
-  const eyeY=hy-2*s,ex=10.5*s;
+  const eyeY=hy-1*s,ex=12*s;
   if(c.expr==="scared"||c.kind==="skeleton"){
-   for(const d of[-1,1]){lpSphere(L,d*ex,eyeY,7*s,"#ffffff",6);
-    lpSphere(L,d*ex,eyeY,3.4*s,c.eye,6.2);}}
-  else for(const d of[-1,1]){lpSphere(L,d*ex,eyeY,6.4*s,"#ffffff",6);
-   lpSphere(L,d*ex+1.5*s,eyeY,3.2*s,c.eye,6.2);
-   lpSphere(L,d*ex+2.6*s,eyeY-1.6*s,1.3*s,"#ffffff",6.3);}
+   for(const d of[-1,1]){lpSphere(L,d*ex,eyeY,8*s,"#ffffff",6,9*s);
+    lpSphere(L,d*ex,eyeY,4*s,c.eye,6.2);lpSphere(L,d*ex+1.6*s,eyeY-1.8*s,1.5*s,"#ffffff",6.3);}}
+  else for(const d of[-1,1]){lpSphere(L,d*ex,eyeY,7.6*s,"#ffffff",6,8.6*s);
+   lpSphere(L,d*ex+1.5*s,eyeY,3.9*s,c.eye,6.2);
+   lpSphere(L,d*ex+2.8*s,eyeY-2*s,1.7*s,"#ffffff",6.3);
+   lpSphere(L,d*ex-.5*s,eyeY+2.2*s,1*s,"#ffffff",6.3);
+   lpTri(L,P(d*ex/s+d*6,eyeY/s-6),P(d*ex/s+d*11,eyeY/s-9),P(d*ex/s+d*6,eyeY/s-3),"#241626",6.25);}
   if(c.expr==="angry"||c.expr==="stern"||c.kind==="caretaker"){
    ctx.strokeStyle="#241626";ctx.lineWidth=2.6*s;ctx.lineCap="round";
    for(const d of[-1,1]){ctx.beginPath();
@@ -989,18 +1021,19 @@ function lpCharacter(name,x,y,h,flip,squash,walkPh){
   if(c.kind==="werewolf"){lpBox(L,-11*s,hy+4*s,22*s,13*s,8*s,lpShade(c.skin,.85),5.8);
    lpSphere(L,0,hy+7*s,4.6*s,"#241626",6.1);}
   else lpSphere(L,0,hy+6*s,3.6*s,lpShade(c.skin,.9),5.9);
-  for(const d of[-1,1])lpSphere(L,d*18*s,hy+9*s,5*s,"#ff9ec4",5.8,3.4*s);
+  for(const d of[-1,1])lpSphere(L,d*21*s,hy+10*s,6.5*s,"#ff9ec4",5.8,4*s);
   /* mouth + fangs */
-  ctx.strokeStyle="#5e2430";ctx.lineWidth=2.6*s;ctx.lineCap="round";ctx.beginPath();
-  if(c.expr==="scared")ctx.arc(0,hy+17*s,5.5*s,0,7);
-  else if(c.expr==="angry"){ctx.arc(0,hy+22*s,9*s,Math.PI*1.15,Math.PI*1.85);}
-  else ctx.arc(0,hy+11*s,10*s,Math.PI*.18,Math.PI*.82);
+  ctx.strokeStyle="#5e2430";ctx.lineWidth=2.8*s;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();
+  {const my=hy+(c.expr==="angry"?24:13)*s,mw=(c.expr==="scared"?6:11)*s,
+    sag=(c.expr==="angry"?-5:c.expr==="scared"?5:7)*s;
+   for(let i=0;i<=8;i++){const t=i/8,mx=-mw+2*mw*t,myy=my+sag*Math.sin(t*Math.PI);
+    if(i===0)ctx.moveTo(mx,myy);else ctx.lineTo(mx,myy);}}
   ctx.stroke();
   if(c.kind==="vampire"||c.kind==="werewolf"||c.kind==="caretaker"||c.kind==="demon")
-   for(const d of[-1,1])lpTri(L,P(d*8-3,hy/s+16),P(d*8+3,hy/s+16),P(d*8,hy/s+25),"#ffffff",6.1);
+   for(const d of[-1,1])lpTri(L,P(d*8-2.6,hy/s+17),P(d*8+2.6,hy/s+17),P(d*8,hy/s+24),"#ffffff",6.1);
   /* hats */
   if(c.kind==="caretaker"){lpCyl(L,0,hy-20*s,20*s,30*s,"#14101f",6.4);
-   lpSphere(L,0,hy-20*s,27*s,"#1d1830",6.3,6*s);
+   lpSphere(L,0,hy-20*s,31*s,"#1d1830",6.3,6*s);
    lpBox(L,-20*s,hy-27*s,40*s,7*s,4*s,"#7a2a9e",6.5);
    lpSphere(L,0,hy-38*s,5*s,"#e8c15a",6.6);}
   else if(c.kind==="witch"){lpCone(L,0,hy-16*s,24*s,44*s,"#241626",6.4);
@@ -1064,15 +1097,24 @@ function lpRoomShell(q,kind){
  lpTexQuad(L,x0,top+60*sc,W,floorY-(top+60*sc),.5,"panels",P.wains);
  lpBox(L,x0,top+58*sc,W,4,6,"#c9a86a",.7);
  lpBox(L,x0,floorY-4,W,4,6,"#8e1f30",.7);
+ if(LP.det){const pw=47;for(let px=x0+8;px<x1-30;px+=pw){ /* wainscot panel frames */
+   lpBox(L,px,top+66*sc,pw-14,3,2,lpShade(P.wains,.82),.65);
+   lpBox(L,px,floorY-12*sc,pw-14,3,2,lpShade(P.wains,.82),.65);
+   lpBox(L,px,top+66*sc,3,floorY-top-78*sc,2,lpShade(P.wains,.82),.65);
+   lpBox(L,px+pw-17,top+66*sc,3,floorY-top-78*sc,2,lpShade(P.wains,.82),.65);}}
+ /* wood posts per segment + double cornice */
+ lpBox(L,x0,top+11*sc,W,5*sc,8,lpShade(P.trim,1.25),.62,"wood");
+ for(let px=x0;px<=x1-8;px+=190)lpBox(L,px,top,10*sc,floorY-top,8,P.trim,.63,"wood");
+ lpBox(L,x1-10*sc,top,10*sc,floorY-top,8,P.trim,.63,"wood");
  /* checker floor: perspective facet quads, aligned columns */
- const rows=4,rowW=[.34,.27,.22,.17];let ry=floorY;
+ const rows=LP.det?6:4,rowW=LP.det?[.13,.15,.16,.17,.19,.20]:[.22,.24,.26,.28];let ry=floorY;
  for(let r=0;r<rows;r++){const rh=(bot-floorY)*rowW[r];
-  const cw=30+r*7,off=(r%2)*cw/2;
+  const cw=(LP.det?15:22)+r*3.4,off=(r%2)*cw/2;
   for(let cx=x0-off,i=0;cx<x1;cx+=cw,i++){
    const a=Math.max(x0,cx),b=Math.min(x1,cx+cw);
    if(b<=a)continue;
    lpQuad(L,[a,ry],[b,ry],[b,ry+rh+.5],[a,ry+rh+.5],
-    (i+r)%2?P.floorB:P.floorA,.3+r*.1,.04);}
+    lpShade((i+r)%2?P.floorB:P.floorA,.82+r*.07),.3+r*.08,.035);}
   ry+=rh;}
  /* ---- dressing + furniture per kind (mesh, back-to-front) ---- */
  const F=[]; /* furniture faces, z by base depth */
@@ -1085,18 +1127,31 @@ function lpRoomShell(q,kind){
  if(boarded){
   lpCobweb(F,x0+8,top+14,42,3);
   for(const by of[53,89,125])lpBox(F,x0+11,top+by*sc,W-22,16*sc,8,"#7a5a3a",5,"wood");
+  lpQuad(F,[x0+16,top+128*sc],[x1-16,top+44*sc],[x1-16,top+60*sc],[x0+16,top+144*sc],"#6e4f30",5.2,.04);
+  for(const nx of[.1,.5,.9])lpSphere(F,x0+W*nx,top+61*sc,2.4,"#aeb8c4",5.4);
  }else if(kind==="lobby"||kind==="relax"){
   lpWindow(F,x0+292,top+12,104,80,1.2,true,true);
   lpPicture(F,x0+250,top+18,40,50,1.2,true);
   lpClock(F,x0+420,top+18,40,50,1.2,false);
   lpShelf(F,x0+452,top+70,96,40,1.2,"jars");
   lpKeyRack(F,x0+742,top+34,48,60,1.2);
+  lpPicture(F,x0+120,top+18,40,50,1.2,false);
+  lpShelf(F,x0+560,top+64,110,36,1.2,"books");
+  lpPlant(F,x0+24,bot-12*sc,36,58*sc,5.2,false);
+  lpPlant(F,x0+Math.min(W-70,800),bot-12*sc,36,58*sc,5.2,true);
+  lpLamp(F,x0+210,bot-14*sc,30,66*sc,5.1,"#c1272d");
+  const tmpL=[];lpSpriteInto(tmpL,"luggage",x0+640,bot-48*sc,34,40);
+  for(const f of tmpL)F.push(f);
  }else if(kind==="dining"){
   lpWindow(F,winX,top+14,52,60,1.2,night,false);
   lpPicture(F,x0+W-120,top+18,36,46,1.2,true);
   for(const cx of[x0+80,x0+Math.min(W-80,280)]){
    const tmp=[];lpSpriteInto(tmp,"chandelier",cx-28,top,56,52);
    for(const f of tmp)F.push(f);}
+  lpBox(F,x0+W/2-30,top+16,60,36,5,"#241626",1.25,"panels"); /* menu board */
+  for(let i=0;i<3;i++)lpBox(F,x0+W/2-22,top+24+i*9,44,2.6,2,"#e8c15a",1.35);
+  lpPlant(F,x0+8,bot-12*sc,32,50*sc,5.2,false);
+  lpShelf(F,x0+W-96,top+66,72,30,1.25,"jars");
  }else if(dark){
   lpWindow(F,winX,top+14,46,54,1.2,true,false);
   lpPicture(F,x0+120,top+18,30,38,1.2,true);
@@ -1109,6 +1164,9 @@ function lpRoomShell(q,kind){
    lpSphere(F,x0+W/2,bot-86*sc,14,"#b388ff",4.4);
    for(const d of[-1,1]){const tmp=[];
     lpSpriteInto(tmp,"candle",x0+W/2+d*W*.24-9,bot-64*sc,18,30);
+    for(const f of tmp)F.push(f);}
+   for(let i=0;i<5;i++){const tmp=[];
+    lpSpriteInto(tmp,"candle",x0+W*(.16+i*.17),bot-18*sc,14,24);
     for(const f of tmp)F.push(f);}}
   else if(kind==="crawl"){
    lpCobweb(F,x0+8,top+14,54,3);lpCobweb(F,x1-60,top+14,48,3);
@@ -1141,6 +1199,12 @@ function lpRoomShell(q,kind){
   lpBox(F,x0+Math.min(100,W*.5),bot-44*sc,10,32*sc,8,"#7e8a99",3.8,"metal");
   lpBox(F,x0+34,bot-70*sc,Math.min(58,W*.3),12,10,"#c8d4e4",4.2,"quilt");
   for(let i=0;i<5;i++)lpBox(F,x0+10+i*11,bot-84*sc,7,30*sc,6,"#aeb8c4",3.6,"metal");
+  for(let r2=0;r2<3;r2++)for(let c2=0;c2<3;c2++){ /* mesh drawer bank */
+   lpBox(F,x0+Math.min(126,W-64)+c2*20,top+66*sc+r2*24*sc,18,21*sc,6,"#8a9ab5",3.4,"metal");
+   lpBox(F,x0+Math.min(126,W-64)+c2*20+5,top+74*sc+r2*24*sc,8,3,3,"#39424f",3.6);}
+  lpBox(F,x0+Math.min(96,W*.46),bot-40*sc,44,8,10,"#7e8a99",4.3,"metal"); /* instrument tray */
+  for(let i=0;i<3;i++)lpSphere(F,x0+Math.min(104,W*.46)+i*13,bot-44*sc,4,
+   ["#3ee6c4","#b388ff","#ff8fa3"][i],4.5,6);
  }else if(kind==="table"||kind==="kitchen"){
   lpWindow(F,winX,top+14,46,54,1.2,night,false);
   lpPicture(F,x0+Math.min(150,W-50),top+18,30,38,1.2,true);
@@ -1150,6 +1214,12 @@ function lpRoomShell(q,kind){
   lpBox(F,x0+W*.3,bot-62*sc,W*.34,16,14,"#8a6a4a",4,"wood");
   lpBox(F,x0+W*.34,bot-46*sc,10,34*sc,8,"#5d4030",3.8,"wood");
   lpBox(F,x0+W*.58,bot-46*sc,10,34*sc,8,"#5d4030",3.8,"wood");
+  lpBox(F,x0+W*.66,bot-66*sc,W*.24,54*sc,12,"#6e3a2e",3.9,"stone"); /* stove counter */
+  lpCyl(F,x0+W*.74,bot-66*sc,13,16,"#39424f",4.3);
+  lpCyl(F,x0+W*.84,bot-66*sc,10,12,"#7e8a99",4.3);
+  lpCone(F,x0+W*.74,bot-84*sc,7,12,"#ffc857",4.5);
+  for(let i=0;i<3;i++){lpSphere(F,x0+W*(.68+i*.09),top+44,9,"#5b6675",1.4,11);
+   lpBox(F,x0+W*(.68+i*.09)-1.5,top+20,3,14,2,"#39424f",1.35);} /* hanging pans */
  }else if(kind==="storage"||kind==="shop"||kind==="shaft"){
   lpCobweb(F,x0+8,top+14,40,3);
   if(kind==="shaft"){
@@ -1161,14 +1231,18 @@ function lpRoomShell(q,kind){
    lpShelf(F,x0+14,bot-24*sc,Math.min(120,W*.55),86*sc,3.6,kind==="shop"?"jars":"books");
    lpBox(F,x0+W-96,bot-58*sc,52,46*sc,12,"#a67c52",4.4,"wood");
    lpBox(F,x0+W-84,bot-96*sc,40,38*sc,10,"#b98a5e",4.2,"wood");
+   for(let i=0;i<3;i++)lpBox(F,x0+W-52,bot-(20+i*22)*sc,38,20*sc,10,
+    ["#b98a5e","#a67c52","#c9a86a"][i],4.5,"wood"); /* crate stack */
+   lpPlant(F,x0+W-30,bot-10*sc,26,40*sc,5.2,kind==="shop");
    if(kind==="shop"){const tmp=[];
     lpSpriteInto(tmp,"neon-open",x0+W-104,top+16,76,34);
-    for(const f of tmp)F.push(f);}}
+    for(const f of tmp)F.push(f);
+    lpDesk(F,x0+W*.42,bot-24*sc,Math.min(120,W*.4),42*sc,4.6);}}
  }else{ /* guest / luxury / bunk / default */
   lpWindow(F,winX,top+14,46,54,1.2,night,false);
   lpPicture(F,x0+18,top+18,28,36,1.2,true);
   if(W>150)lpPicture(F,x0+Math.min(120,W-76),top+18,28,36,1.2,true);
-  const tmp=[];lpSpriteInto(tmp,"ac-unit",x0+Math.min(116,W-86),top+6,40,24);
+  const tmp=[];lpSpriteInto(tmp,"ac-unit",x0+Math.min(124,W-70),top+6,34,20);
   for(const f of tmp)F.push(f);
   const tmp2=[];lpSpriteInto(tmp2,"ceiling-fan",x0+W*.36,top,44,30);
   for(const f of tmp2)F.push(f);
@@ -1178,10 +1252,30 @@ function lpRoomShell(q,kind){
    for(const f of tmp3)F.push(f);}
   const tmp4=[];lpSpriteInto(tmp4,"luggage",x0+Math.min(116,W-86),bot-50*sc,28,34);
   for(const f of tmp4)F.push(f);
+  lpPlant(F,x0+6,bot-12*sc,30,46*sc,5.2,seed%2===0);
+  lpShelf(F,x0+Math.min(122,W-72),top+62,58,26,1.25,"jars");
+  lpLamp(F,x0+Math.min(140,W-40),bot-14*sc,26,58*sc,5.1,"#e8a13a");
+  for(let i=0;i<3;i++)lpBox(F,x0+34+i*3,bot-(16+i*7)*sc,26-i*4,7*sc,6,
+   ["#c1272d","#2e7d6b","#e8a13a"][i],5.3,"quilt"); /* book stack */
  }
+ lpShadow(x0+W*.3,bot-12*sc,Math.min(W*.4,150));
+ lpShadow(x0+W*.72,bot-12*sc,Math.min(W*.4,150));
  lpRender(L);lpRender(F);
+ if(LP.det&&!boarded){ /* warm glow pools + vignette grading */
+  for(const gx of[.22,.5,.78]){const px=x0+W*gx,py=top+H*.34;
+   const g=ctx.createRadialGradient(px,py,0,px,py,W*.34);
+   g.addColorStop(0,kind==="morgue"||kind==="freezer"?"rgba(150,200,255,.16)":"rgba(255,186,110,.20)");
+   g.addColorStop(1,"rgba(255,186,110,0)");ctx.fillStyle=g;
+   ctx.fillRect(x0,top,W,H);}
+  const vg=ctx.createLinearGradient(x0,top,x0,bot);
+  vg.addColorStop(0,"rgba(255,220,170,.10)");vg.addColorStop(.55,"rgba(0,0,0,0)");
+  vg.addColorStop(1,"rgba(10,4,22,.28)");ctx.fillStyle=vg;ctx.fillRect(x0,top,W,H);
+  for(const d of[0,1]){const eg=ctx.createLinearGradient(d?x1:x0,0,d?x1-W*.14:x0+W*.14,0);
+   eg.addColorStop(0,"rgba(8,3,18,.30)");eg.addColorStop(1,"rgba(8,3,18,0)");
+   ctx.fillStyle=eg;ctx.fillRect(x0,top,W,H);}}
  if(!boarded&&(kind==="lobby"||kind==="relax"||kind==="guest"||kind==="luxury"||kind==="bunk"||dark===false))
   lpStringLights(L,x0+14,x1-14,top+16*sc,6,seed);
+  if(LP.det&&W>260)lpStringLights(L,x0+30,x1-30,top+34*sc,6,seed+2);
  if(boarded){ctx.fillStyle="rgba(8,10,22,.4)";ctx.fillRect(x0,top,W,H);}
  ctx.restore();
  ctx.strokeStyle="#c0273d";ctx.lineWidth=3;ctx.strokeRect(x0+1.5,top+1.5,W-3,H-3);
