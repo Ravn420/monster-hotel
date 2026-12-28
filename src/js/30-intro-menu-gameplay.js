@@ -1,14 +1,19 @@
 function showIntroPicture(){
  clearIntroTimers();introStage="picture";
  const el=$("pcBoot"),live=$("pcLiveView");
- el.setAttribute("aria-label","Abandoned Motel — the motel building at night under a crescent moon, with bare trees and a VACANCY sign; a black devil stands in the middle window with a red light on constantly behind him, a broken OPEN sign hangs sideways off one chain flashing, and the other windows take turns flickering a dark yellow SOS signal. The picture holds here: press the black devil in the red window to continue to Hell Motel.");
+ el.setAttribute("aria-label","Abandoned Motel — the motel building at night under a crescent moon, with bare trees and a VACANCY sign; a black devil stands in the middle window with a red light on constantly behind him, a broken OPEN sign hangs sideways off one chain flashing, and the other windows take turns flickering a dark yellow SOS signal. The picture holds here: press the black devil in the red window to go to the Start screen, then press Start for Continue / New Game.");
  live.innerHTML='<div class="introScreen"><div class="introPic">'+introPictureSvg()+'</div>'
   +'<div class="introTitle"><span>ABANDONED</span> MOTEL</div>'
   +'<div class="introMorse" aria-hidden="true">· · · <b>– – –</b> · · ·</div>'
-  +'<div class="introHint">Press the black devil in the red window to continue</div>'+'<div style="text-align:center"><span class="buildStampInline">🏨 '+BUILD_STAMP+'</span></div></div>';
+  +'<div class="introHint">Press the black devil in the red window to go to Start</div>'+'<div style="text-align:center"><span class="buildStampInline">🏨 '+BUILD_STAMP+'</span></div></div>';
  const devil=$("introDevil");
- const pressDevil=()=>{beep(740,.16,"sine",.035);clearIntroTimers();showIntroHell();};
+ /* Corey: pressing the black demon plaque/window takes you straight
+    to the Start screen (gold bat, ▶ Start), and Start goes forwards
+    to Continue / New Game. Tapping anywhere on the splash works too,
+    so the tap can never miss on a phone. */
+ const pressDevil=()=>{if(introStage!=="picture")return;beep(740,.16,"sine",.035);clearIntroTimers();introStage=null;live.onclick=null;showStartDesktop(false);};
  devil.onclick=pressDevil;
+ live.onclick=pressDevil;
  devil.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pressDevil();}};
  const rooms=Array.prototype.slice.call(live.querySelectorAll(".introRoomLight"));
  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
