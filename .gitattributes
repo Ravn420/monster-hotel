@@ -1,0 +1,8 @@
+# Built single-file game: generated from src/ by tools/build.py.
+# Never hand-edit or hand-resolve conflicts in it: regenerate.
+abandoned-motel-caretaker.html linguist-generated=true -diff
+src/js/00-assets-jay71.js linguist-generated=true -diff
+*.html text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.md text eol=lf

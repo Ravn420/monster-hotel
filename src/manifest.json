@@ -1,0 +1,14 @@
+[
+ "src/head.html",
+ "src/style.css",
+ "src/body.html",
+ "src/js/00-assets-jay71.js",
+ "src/js/10-core-state.js",
+ "src/js/20-seasons-state.js",
+ "src/js/30-intro-menu-gameplay.js",
+ "src/js/40-tick.js",
+ "src/js/50-graphics.js",
+ "src/js/60-render.js",
+ "src/js/70-ui-loop.js",
+ "src/js/80-office-iso.js"
+]

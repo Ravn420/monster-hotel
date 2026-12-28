@@ -1,0 +1,7 @@
+# Review routing only (enable branch protection to enforce).
+* @Ravn420 @coreystiles121-sys
+/src/js/50-graphics.js @Ravn420
+/src/js/00-assets-jay71.js @Ravn420
+/src/js/30-intro-menu-gameplay.js @coreystiles121-sys @Ravn420
+/src/js/80-office-iso.js @coreystiles121-sys
+/tools/ @Ravn420 @coreystiles121-sys

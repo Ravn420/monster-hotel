@@ -1,0 +1,41 @@
+name: build-game
+on:
+  pull_request:
+    paths: ["src/**", "tools/**"]
+  push:
+    branches: [main]
+    paths: ["src/**", "tools/**"]
+permissions:
+  contents: write
+concurrency:
+  group: build-game-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble single-file game
+        run: python3 tools/build.py
+      - name: Syntax check scripts
+        run: |
+          python3 - <<'PY'
+          import re, subprocess, tempfile, os
+          s = open("abandoned-motel-caretaker.html").read()
+          for i, m in enumerate(re.finditer(r"<script>(.*?)</script>", s, re.S)):
+              p = f"/tmp/s{i}.js"; open(p, "w").write(m.group(1))
+              subprocess.run(["node", "--check", p], check=True)
+          print("node --check OK")
+          PY
+      - name: PR gate - html must match src
+        if: github.event_name == 'pull_request'
+        run: git diff --exit-code -- abandoned-motel-caretaker.html
+      - name: Main - commit rebuilt html if changed
+        if: github.event_name == 'push'
+        run: |
+          if git diff --quiet -- abandoned-motel-caretaker.html; then echo "html already current"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add abandoned-motel-caretaker.html
+          git commit -m "Rebuild game html from src [skip ci]"
+          git push
