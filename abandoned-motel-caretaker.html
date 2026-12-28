@@ -1337,6 +1337,7 @@ input,select,textarea{font-family:"VT323",monospace}
 .modePicCard .mcPic{position:relative;z-index:1;margin-left:12px;font-size:40px;text-shadow:0 2px 8px #000}
 .modePicCard .mcName{position:relative;z-index:1;background:rgba(0,0,0,.62);border:2px solid #f8c800;border-radius:999px;padding:5px 14px;text-shadow:0 2px 6px #000}
 .startMotelPicTop{margin-top:18px}
+.startSceneBtn{background:none;border:0;cursor:pointer;width:100%}.startSceneBtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .startModesBack{margin-top:10px;min-height:46px;padding:9px 20px;border-radius:10px;font-weight:900;font-size:17px;
  background:#5c0a16;color:#fff7e6;border:2.5px solid rgba(232,188,90,.85)}
 @media(max-width:720px){
@@ -4183,14 +4184,14 @@ function renderStartDesktop(focusSel){
    '<div class="startOS">TricksterOS 6.66 · monster motel</div>')+
    '<div class="startTop"><button type="button" id="startBtn" class="startInside" aria-haspopup="true" '+
    'aria-expanded="'+(!!startModesOpen)+'" aria-controls="gameModes" '+
-   'aria-label="Start — press to show the game mode pictures">▶ Start</button>'+
-   '<div class="startTopHint">'+(startModesOpen?"🎮 Pick a game mode 👇"
+   'aria-label="Start">▶ Start</button>'+
+   '<div class="startTopHint">'+(startModesOpen?""
      :startMenuOpen?modeIcon+" "+selectedGameMode+" picked — Continue or New Game 👇"
-     :"Press ▶ Start to see the game modes")+"</div></div>"+
-   (startModesOpen||startMenuOpen?"":'<img class="startMotelPic startMotelPicTop" src="'+motelPicSrc+'" alt="Hell Motel picture">')+
+     :"")+"</div></div>"+
+   (startModesOpen||startMenuOpen?"":'<button type="button" class="startScene startSceneBtn" data-modes-open aria-label="Game mode pictures">🌙🏚️🦇</button>')+
    (startModesOpen?"":'<div class="startSavePill" role="status">'+info.pill+"</div>")+
    (startModesOpen
-    ?'<nav class="startModes" id="gameModes" aria-label="Game modes"><div class="startModesTitle">🎮 Game Modes — pick one</div>'+
+    ?'<nav class="startModes" id="gameModes" aria-label="Game mode pictures">'+
      
      '<div class="modeCards">'+
      modeCard("hell","👹","Hell Motel"," primary")+
@@ -4206,7 +4207,7 @@ function renderStartDesktop(focusSel){
      icon("slots","💾","Save Slots","Three motels, kept separately")+
      icon("how","❓","How to Play","Pictures — tap, hunt, carry, sacrifice")+
      "</div></nav>"
-    :''+
+    :'<img class="startMotelPic" src="'+motelPicSrc+'" alt="Hell Motel picture">'+
      '<div class="startTopHint" style="margin-top:12px">'+info.task+' · you manage it — your creatures hunt</div>');
  }
  live.innerHTML='<div class="startScreen"><div class="startWall">'+wall+"</div></div>";
@@ -4219,8 +4220,9 @@ function renderStartDesktop(focusSel){
  if(startBtnEl)startBtnEl.onclick=()=>{beep(587,.08,"sine",.02);
   if(startPanel){startPanel=null;startMenuOpen=true;renderStartDesktop("#startBtn");return;}
   if(startModesOpen){startModesOpen=false;renderStartDesktop("#startBtn");return;}
-  startModesOpen=true;startMenuOpen=false;
-  renderStartDesktop('[data-game-mode="hell"]');};
+  startMenuOpen=!startMenuOpen;
+  renderStartDesktop(startMenuOpen?'[data-start-act="continue"]':"#startBtn");};
+ live.querySelectorAll("[data-modes-open]").forEach(b=>b.onclick=()=>{beep(587,.08,"sine",.02);startModesOpen=true;startMenuOpen=false;renderStartDesktop('[data-game-mode="hell"]');});
  live.querySelectorAll("[data-modes-back]").forEach(b=>b.onclick=()=>{
   beep(523,.08,"sine",.02);startModesOpen=false;renderStartDesktop("#startBtn");});
  live.querySelectorAll("[data-game-mode]").forEach(b=>b.onclick=()=>{
