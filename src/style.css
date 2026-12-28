@@ -667,8 +667,8 @@ body.clean #charListBtn,body.clean #charList{display:none!important}
    picture, and the GAME MODE pill is the tap back to the
    moon/house/bat pictures — both look as they did, just tappable
    with a comfortable touch target. */
-.startLogoBtn{background:none;border:0;padding:6px 10px;min-height:48px;cursor:pointer}
-.modeLabelBtn{font-family:inherit;min-height:42px;padding:8px 16px;cursor:pointer}
+.startLogoBtn{background:none;border:0;border-radius:0;box-shadow:none;padding:6px 10px;min-height:48px;cursor:pointer}
+.modeLabelBtn{font-family:inherit;min-height:42px;padding:8px 16px;cursor:pointer;box-shadow:0 0 16px rgba(255,84,112,.4)}
 .startLogoBtn:active,.modeLabelBtn:active{transform:scale(.97)}
 .startLogoBtn:focus-visible,.modeLabelBtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .startOS{color:#bfe9dd;font-weight:800;font-size:clamp(12.5px,3.4vw,15px);letter-spacing:.04em;text-align:center;margin-top:7px}
