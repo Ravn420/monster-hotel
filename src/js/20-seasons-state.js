@@ -617,33 +617,35 @@ let introStage=null,introTimers=[];
 function clearIntroTimers(){introTimers.forEach(t=>clearTimeout(t));introTimers=[];}
 function introLater(fn,ms){introTimers.push(setTimeout(fn,ms));}
 function introPictureSvg(){
- /* Corey: put it back — the splash from his screenshot at its
-    original scene and size: dark sky, stars, crescent moon,
-    bare trees and the VACANCY sign around the motel building
-    big in the middle (about 53% of the scene wide, as in the
-    screenshot), black devil in the red window, broken OPEN
-    sign hanging sideways. Letterboxed (meet) so the whole
+ /* Corey: put the house back how it was before windows were
+    taken out — ALL the windows restored: five across the top
+    floor and four across the bottom around the door, in the
+    splash scene from his screenshot (dark sky, stars, crescent
+    moon, bare trees and the VACANCY sign around the motel
+    building big in the middle, black devil in the middle red
+    window, broken OPEN sign hanging sideways over the door so
+    it covers no window). Letterboxed (meet) so the whole
     scene sits inside the monitor screen with black above and
     below, title and prompt underneath. */
  const W=640,H=360;
  const bx=150,bw=340,wallTop=145,groundY=300;
- const winW=58,winH=46,colX=i=>168+i*82;
+ const winW=46,winH=46,colX=i=>173+i*62;
  const floor1Y=160,floor2Y=230;
- const doorW=60,doorX=colX(2)+winW/2-doorW/2,doorY=242,doorH=groundY-doorY;
+ const doorW=56,doorX=colX(2)+winW/2-doorW/2,doorY=242,doorH=groundY-doorY;
  const devilCx=colX(2)+winW/2,devilCy=floor1Y+winH/2;
  const devilK=Math.min(winW/82,winH/104);
  const win=(x,y,fill)=>'<rect x="'+x+'" y="'+y+'" width="'+winW+'" height="'+winH+'" fill="'+fill+'"/>';
  const light=(x,y)=>'<rect class="introRoomLight" x="'+(x+3)+'" y="'+(y+3)+'" width="'+(winW-6)+'" height="'+(winH-6)+'" rx="2" fill="#b8860b"/>';
  let wins="",lights="";
- const topFill=["#2a2438","#10182b","#26324e","#3a2c1c"];
- const botFill=["#10182b","#2a2438",null,"#c9930f"];
- for(let i=0;i<4;i++){wins+=win(colX(i),floor1Y,topFill[i]);if(i!==2)lights+=light(colX(i),floor1Y);}
- for(let i=0;i<4;i++){if(botFill[i]){wins+=win(colX(i),floor2Y,botFill[i]);lights+=light(colX(i),floor2Y);}}
+ const topFill=["#342b45","#182238","#2b3854","#182238","#46351f"];
+ const botFill=["#182238","#342b45",null,"#182238","#2b3854"];
+ for(let i=0;i<5;i++){wins+=win(colX(i),floor1Y,topFill[i]);if(i!==2)lights+=light(colX(i),floor1Y);}
+ for(let i=0;i<5;i++){if(botFill[i]){wins+=win(colX(i),floor2Y,botFill[i]);lights+=light(colX(i),floor2Y);}}
  const stars=[[70,52],[128,86],[196,40],[262,66],[352,34],[428,58],[492,42],[540,96],[96,128],[586,150],[44,168],[610,64]]
   .map(pt=>'<circle cx="'+pt[0]+'" cy="'+pt[1]+'" r="1.8" fill="#d8dcea" opacity=".8"/>').join("");
  const tree=x=>'<path d="M'+x+' '+groundY+' L'+x+' 232 M'+x+' 252 L'+(x-24)+' 222 M'+x+' 244 L'+(x+22)+' 214 M'+x+' 232 L'+(x-12)+' 206 M'+x+' 232 L'+(x+14)+' 208" stroke="#0d0d16" stroke-width="6" stroke-linecap="round" fill="none"/>';
- const openW=76,openH=30,openX=doorX-openW+18,openY=doorY-6;
- return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The Abandoned Motel building at night under a crescent moon with bare trees and a VACANCY sign — a black devil stands in the middle window with a red light on constantly, and a broken OPEN sign hangs sideways flashing">'
+ const openW=70,openH=30,openX=doorX-8,openY=doorY-4;
+ return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The Abandoned Motel building at night under a crescent moon with bare trees and a VACANCY sign — all nine windows restored, five across the top and four below around the door, a black devil stands in the middle window with a red light on constantly, and a broken OPEN sign hangs sideways flashing">'
  +'<defs><linearGradient id="inSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10182e"/><stop offset="1" stop-color="#232a47"/></linearGradient>'
  +'<linearGradient id="inWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3a52"/><stop offset="1" stop-color="#2c2136"/></linearGradient></defs>'
  +'<rect width="'+W+'" height="'+H+'" fill="url(#inSky)"/>'+stars
@@ -663,7 +665,7 @@ function introPictureSvg(){
  +'<g>'+lights
  +'<rect x="'+(colX(2)+3)+'" y="'+(floor1Y+3)+'" width="'+(winW-6)+'" height="'+(winH-6)+'" fill="#a3131b"/>'
  +'<ellipse cx="'+devilCx+'" cy="'+devilCy+'" rx="'+(winW*.42)+'" ry="'+(winH*.46)+'" fill="rgba(255,42,42,.38)"/></g>'
- +'<g stroke="#6b4a2a" stroke-width="7"><path d="M'+(colX(3)-4)+' '+(floor1Y+6)+' L'+(colX(3)+winW+4)+' '+(floor1Y+winH-6)+' M'+(colX(3)+winW+4)+' '+(floor1Y+6)+' L'+(colX(3)-4)+' '+(floor1Y+winH-6)+'"/></g>'
+ +'<g stroke="#6b4a2a" stroke-width="7"><path d="M'+(colX(4)-4)+' '+(floor1Y+6)+' L'+(colX(4)+winW+4)+' '+(floor1Y+winH-6)+' M'+(colX(4)+winW+4)+' '+(floor1Y+6)+' L'+(colX(4)-4)+' '+(floor1Y+winH-6)+'"/></g>'
  +'<g class="introDevil" id="introDevil" role="button" tabindex="0" aria-label="Press the black devil to continue to Hell Motel"><rect x="'+(colX(2)-24)+'" y="'+(floor1Y-24)+'" width="'+(winW+48)+'" height="'+(winH+48)+'" rx="10" fill="rgba(255,255,255,0)"/><g transform="translate('+devilCx+' '+devilCy+') scale('+devilK+') translate(-411 -267)"><g class="devilBody">'
  +'<path d="M384 300 C389 285 399 280 411 280 C423 280 433 285 438 300 Z" fill="#050505"/>'
  +'<path d="M393 252 C379 244 375 228 381 215 C389 229 395 238 401 244 Z" fill="#050505" stroke="rgba(255,70,70,.4)" stroke-width="1.4"/>'
@@ -676,7 +678,7 @@ function introPictureSvg(){
  +'<path d="M398 281 Q411 290 424 281" stroke="#ff2a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
  +'<path d="M402 284 L405 284 L403.5 289 Z" fill="#f4ead2"/><path d="M417 284 L420 284 L418.5 289 Z" fill="#f4ead2"/>'
  +'</g></g></g>'
- +'<text x="'+(colX(0)+winW/2)+'" y="'+(floor1Y+winH*.64)+'" text-anchor="middle" font-size="22">🦇</text>'
+ +'<text x="'+(colX(0)+winW/2)+'" y="'+(floor1Y+winH*.64)+'" text-anchor="middle" font-size="20">🦇</text>'
  +'<rect x="'+bx+'" y="218" width="'+bw+'" height="6" fill="#120d1c"/>'
  +'<rect x="'+doorX+'" y="'+doorY+'" width="'+doorW+'" height="'+doorH+'" fill="#3d0a12" stroke="#120d1c" stroke-width="4"/><circle cx="'+(doorX+doorW-11)+'" cy="'+(doorY+doorH*.52)+'" r="4" fill="#ffc857"/>'
  +'<g class="introOpenSign" transform="rotate(20 '+(openX+openW*.2)+' '+openY+')">'
