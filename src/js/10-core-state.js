@@ -153,7 +153,7 @@ const OFFICE_TV={x:740,y:344,w:110,h:60,cx:795};
    all derive from these numbers, so nothing can drift out
    of proportion with him again. */
 const CARETAKER_DIM={width:.46,depth:.28,height:1.72,ana:.30,
- heightPx:112,widthPx:56,frontScale:1.04,backScale:.62};
+ heightPx:128,widthPx:64,frontScale:1.04,backScale:.62};
 CARETAKER_DIM.pxPerM=CARETAKER_DIM.heightPx/CARETAKER_DIM.height;
 const ROOM_DEPTH_M=4.0,OFFICE_DEPTH_M=5.5;
 function caretakerLane(t){return CARETAKER_DIM.frontScale

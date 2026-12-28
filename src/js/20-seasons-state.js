@@ -580,9 +580,9 @@ function barBottom(){const now=performance.now();
 let stageCssW=0,stageCssH=0;
 function dioramaZoom(viewWTarget){const W=(typeof stageCssW!=="undefined"&&stageCssW)||window.innerWidth||360,
   H=(typeof stageCssH!=="undefined"&&stageCssH)||window.innerHeight||640;
- return H>W?clamp(560*W/(H*(viewWTarget||440)),.8,1.7):1.05;}
-function readableZoomFloor(){return dioramaZoom(470);}
-function defaultCamZoom(){return dioramaZoom(440);}
+ return H>W?clamp(560*W/(H*(viewWTarget||440)),.52,1.7):1.05;}
+function readableZoomFloor(){return dioramaZoom(370);}
+function defaultCamZoom(){return dioramaZoom(345);}
 let camZoom=(SETTINGS.camZoom>0?Math.max(SETTINGS.camZoom,readableZoomFloor()):defaultCamZoom()),camZoomTarget=camZoom;
 let camZoomSaveT=null;
 function rememberCamZoom(){if(camZoomSaveT)clearTimeout(camZoomSaveT);
@@ -607,10 +607,10 @@ function setCamZoom(z,anchorCssX,anchorCssY){
 function fitCam(){camZoomTarget=camMinZoom();rememberCamZoom();camYTarget=camMinY();
  camTarget=clamp(camTarget,0,camMaxX());}
 function framePlayerNow(){const sp=S&&S.spirit;if(!sp)return;
- if(camZoomTarget<dioramaZoom(440))camZoom=camZoomTarget=dioramaZoom(440);
- camX=camTarget=camCenter(sp.x);
+ if(camZoomTarget<dioramaZoom(345))camZoom=camZoomTarget=dioramaZoom(345);
+ camX=camTarget=camCenter(sp.x-128); /* a8: frame sofa..desk lobby hero, caretaker right-of-centre */
  const y=(typeof sp.y==="number")?sp.y:(FLOOR_Y[sp.floor]!=null?FLOOR_Y[sp.floor]:508);
- camY=camYTarget=camClampY(y-viewWorldH()*.62);}
+ camY=camYTarget=camClampY(y-viewWorldH()*.58);}
 let pcSite="desktop";let liveCamSel=null,liveCamPaintAt=0,liveCamRound=0;let camSection="security";
 let liveCamPan=.5,liveCamWide=false,liveCamDragAt=0;    let hellMotelTab="food";  let ritualBatch=null;
 let pcOpen=false,pcBooted=false,pcScrollKeep=0,pcScrollReset=false;

@@ -115,7 +115,7 @@ function build(){
   /* 1. Scene & Orthographic STRAIGHT camera — looking straight
      at the room, grid squares straight across / up-down */
   scene=new THREE.Scene();
-  scene.background=new THREE.Color(0xf5f5f5);
+  scene.background=new THREE.Color(0x241636) /* a6 Concept A night */;
   var aspect=stage.clientWidth/Math.max(1,stage.clientHeight),d=10;
   camera=new THREE.OrthographicCamera(-d*aspect,d*aspect,d,-d,1,1000);
   camera.position.set(0,10,14.14); /* straight-on: no diamond angle */
@@ -128,25 +128,25 @@ function build(){
   stage.appendChild(renderer.domElement);
   renderer.domElement.setAttribute("aria-label","4D straight-grid office. The office and radio tables join in one U-shaped counter on a straight green grid. Tap the floor to walk there.");
   /* 2. Soft Lighting — Corey's code */
-  var light=new THREE.DirectionalLight(0xffffff,1.2);
+  var light=new THREE.DirectionalLight(0xffd9a8,1.35);
   light.position.set(5,12,8);light.castShadow=true;
   light.shadow.mapSize.set(1024,1024);
   light.shadow.camera.left=-9;light.shadow.camera.right=9;
   light.shadow.camera.top=9;light.shadow.camera.bottom=-9;
-  scene.add(light,new THREE.AmbientLight(0xffffff,0.6));
+  scene.add(light,new THREE.AmbientLight(0xcbb8ff,0.55));
   /* 3. Floor & Back Walls — Corey's floor, walls built out:
      purple wall + white wall meeting in the far corner, pink trim */
   var floor=new THREE.Mesh(new THREE.BoxGeometry(10,0.2,10),
-    new THREE.MeshStandardMaterial({color:0xf4dec2,roughness:.9}));
+    new THREE.MeshStandardMaterial({color:0xd8cfb8,roughness:.9}));
   floor.position.y=-0.1;floor.receiveShadow=true;floor.name="isoFloor";scene.add(floor);
-  wallPurple=[box(10.2,3.6,0.25,0x6b4a8a,0,1.8,-5.12),
-    box(10.2,0.28,0.3,0xe58bb1,0,3.55,-5.12),        /* pink trim, purple wall */
+  wallPurple=[box(10.2,3.6,0.25,0x5e3790,0,1.8,-5.12),
+    box(10.2,0.28,0.3,0xc9a86a,0,3.55,-5.12),        /* pink trim, purple wall */
     box(10.2,0.5,0.28,0x4a3266,0,0.25,-5.1),         /* skirting */
     box(2.2,1.5,0.08,0xbfd9e8,-2.6,2.2,-4.97),       /* window */
     box(2.36,0.1,0.1,0x8a6a24,-2.6,2.98,-4.96),
     box(2.36,0.1,0.1,0x8a6a24,-2.6,1.42,-4.96)];
-  wallWhite=[box(0.25,3.6,10.2,0xf3ead8,-5.12,1.8,0),
-    box(0.3,0.28,10.2,0xe58bb1,-5.12,3.55,0),        /* pink trim, white wall */
+  wallWhite=[box(0.25,3.6,10.2,0xeed9b8,-5.12,1.8,0),
+    box(0.3,0.28,10.2,0xc9a86a,-5.12,3.55,0),        /* pink trim, white wall */
     box(0.28,0.5,10.2,0xd8cbb2,-5.1,0.25,0),
     box(0.08,1.3,1.7,0x2a1e45,-4.97,2.2,-1.6),       /* picture */
     box(0.1,1.05,1.45,0x7d1020,-4.96,2.2,-1.6)];
@@ -154,20 +154,20 @@ function build(){
     m.material.transparent=true;m.material.opacity=1;});
   /* green carpet under the U counter */
   var _mk=scene.children.length;
-  var carpet=box(6.4,0.05,5.8,0x1e6b4f,0.4,0.03,-1.4);carpet.castShadow=false;
-  box(6.0,0.055,5.4,0x27855f,0.4,0.035,-1.4).castShadow=false;
+  var carpet=box(6.4,0.05,5.8,0x8e1f30,0.4,0.03,-1.4);carpet.castShadow=false;
+  box(6.0,0.055,5.4,0xa3132e,0.4,0.035,-1.4).castShadow=false;
   registerObject("🧶 Office carpet",_mk);
   /* 🟩 the GREEN GRID, straight: squares straight across and
      straight up-down the floor — no diamonds anywhere */
-  var grid=new THREE.GridHelper(10,20,0x2ee66b,0x2ee66b);
-  grid.position.y=0.02;grid.material.transparent=true;grid.material.opacity=0.5;
+  var grid=new THREE.GridHelper(10,20,0xc9a86a,0x8b98b4);
+  grid.position.y=0.02;grid.material.transparent=true;grid.material.opacity=0.28;
   scene.add(grid);
   /* 4. Furniture — Corey's sofa, exact size and spot, dressed as a sofa */
   var _mkSofa=scene.children.length;
   var sofa=new THREE.Mesh(new THREE.BoxGeometry(2.5,0.8,1),
-    new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95}));
+    new THREE.MeshStandardMaterial({color:0x6d2a7a,roughness:.95}));
   sofa.position.set(-1.7,0.5,3.1);sofa.castShadow=true;sofa.receiveShadow=true;scene.add(sofa);
-  box(2.5,0.85,0.28,0xf2f2f2,-1.7,1.15,2.72);          /* backrest */
+  box(2.5,0.85,0.28,0x5e2568,-1.7,1.15,2.72);          /* backrest */
   box(0.32,0.55,1.05,0xf2f2f2,-3.02,0.95,3.1);         /* arms */
   box(0.32,0.55,1.05,0xf2f2f2,-0.38,0.95,3.1);
   box(1.05,0.18,0.85,0xe8e2d4,-2.28,0.97,3.15);      /* cushions */
