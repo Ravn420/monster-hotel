@@ -634,19 +634,29 @@ body.clean #charListBtn,body.clean #charList{display:none!important}
 .pcBootMouse::after{content:"";position:absolute;left:50%;top:8px;width:3px;height:15px;border-radius:3px;background:#3ee6c4;transform:translateX(-50%);box-shadow:0 0 7px #3ee6c4}
 #pcBootSkip{margin-top:16px;border-radius:999px;font-weight:800;padding:10px 20px;background:rgba(18,24,38,.9);border-color:#3ee6c4;color:#fff}
  
-#christmasLoad{position:fixed;inset:0;z-index:90;background:#0a0f24;cursor:pointer;
+/* 🟦 Corey: the first loading picture sits inside the blue
+   outline from his screenshot — the same rounded monitor frame
+   as the splash picture after it (dark navy bezel, 2px blue
+   outline #54638c, 24px corners), replacing the gold border.
+   Same picture, back at its ORIGINAL size inside the frame. */
+#christmasLoad{position:fixed;inset:0;z-index:90;cursor:pointer;
+ display:flex;align-items:center;justify-content:center;overflow:hidden;
+ box-sizing:border-box;
+ background:linear-gradient(180deg,#333d59,#141a2a 72%);
+ border:2px solid #54638c;border-radius:24px;
+ margin:10px 8px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ padding:12px 11px;
+ box-shadow:0 0 0 100vmax #04060b,inset 0 1px 0 rgba(255,255,255,.22);
  transition:opacity .45s ease}
 #christmasLoad[hidden]{display:none}
-#christmasLoad img{width:100%;height:100%;object-fit:contain;display:block}
-/* 🟨 Corey: a gold border around the very first loading picture
-   ONLY — nothing past it wears one. The frame hides while the red
-   demon flash covers the picture, and no later picture (intro,
-   Hell Motel, room previews) gets a gold border. */
+#christmasLoad img{display:block;flex:none;height:100%;width:auto;max-width:100%;
+ aspect-ratio:4/5;object-fit:cover;border-radius:13px;border:2px solid #05070c}
+/* the demon flash wears NO border — the blue outline and bezel
+   hide while he shows, once only, full screen */
+#christmasLoad:has(#christmasDevil.show){border-color:transparent;background:#a3131b;box-shadow:0 0 0 100vmax #a3131b}
 .rmPreview{display:block;width:100%;height:118px;object-fit:cover;border-radius:12px;margin:2px 0 8px}
 .jay71Room{display:block;width:100%;height:auto;border-radius:10px}
 .jay71Spr{display:block;width:54px;height:54px;object-fit:contain;margin:0 auto}
-#christmasLoad::after{content:"";position:absolute;inset:10px;z-index:3;pointer-events:none;border:5px solid #d9a441;border-radius:16px;box-shadow:inset 0 0 0 2px #8a6410,inset 0 0 26px rgba(217,164,65,.38),0 0 22px rgba(217,164,65,.35)}
-#christmasLoad:has(#christmasDevil.show)::after{display:none}
 #christmasLoad.turning{opacity:0;pointer-events:none}
 #christmasDevil{position:absolute;inset:0;z-index:2;line-height:0;pointer-events:none;opacity:0;
  background:#a3131b}  
@@ -692,11 +702,14 @@ body.clean #charListBtn,body.clean #charList{display:none!important}
  background:linear-gradient(180deg,#17603f,#0b3520);border:2px solid var(--teal);box-shadow:0 0 18px rgba(62,230,196,.35)}
 #startBtn[aria-expanded="true"]{background:linear-gradient(180deg,#7a4a12,#5c370c);border-color:var(--gold);box-shadow:0 0 18px rgba(255,200,87,.4)}
 
-/* Splash fits whole inside the screen on phone and desktop: the
-   picture letterboxes (meet, never cropped — sign and VACANCY stay
-   in) and title/SOS/prompt stack under it in flow, so the prompt
-   can never clip off the bottom. No gold border here — only the
-   very first loading picture wears one. */
+/* Splash picture (Corey: building smaller — see less of it):
+   the original night scene is back inside the monitor frame —
+   sky, stars, crescent moon, bare trees, VACANCY sign, title
+   and prompt — with the motel building zoomed out smaller in
+   the middle, lots of night around it. The black devil in the
+   red window stays tappable to continue. This splash keeps its
+   own monitor frame, unchanged; the first loading picture now
+   wears the same blue outline instead of the old gold border. */
 #pcBoot.live:has(.introScreen){padding:10px 8px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 #pcBoot.live .pcBootMonitor:has(.introScreen){padding:10px 10px 8px}
 .introScreen{height:100%;position:relative;overflow:hidden;background:#04060b;color:#fff;text-align:center;
@@ -1488,7 +1501,7 @@ body.clean #picDock{display:none!important}
     </section>
     <section class="gmView" id="gmNew" hidden aria-label="New game">
       <div class="gmHead"><h2>🏚️ New game</h2><button type="button" class="gmBack" data-gm-back>← Back</button></div>
-      <p class="gmNote">Pick a slot. Your current motel saves to its own slot first; nothing changes until <b>Start new game</b>.</p>
+      <p class="gmNote">Pick a <b>difficulty</b> and a slot — difficulty is chosen here, in New Game only, and stays saved with that motel. Your current motel saves to its own slot first; nothing changes until <b>Start new game</b>.</p>
       <div id="gmNewBody"></div>
     </section>
     <section class="gmView" id="gmSlots" hidden aria-label="Save slots">
@@ -2393,13 +2406,25 @@ function balanceNow(force){
   word:b.word,evidence:b.evidence,advice:advice,
   severity:ratio<.3?"starving":ratio>2.2?"critical":state};
  balanceCache={at:nowMs,val:val};return val;}
-function wordFeeMult(){return clamp(.85+ensureBalance().word/333,.85,1.15);}
+/* Difficulty is chosen ONLY in the New Game screen and then saved with
+   that motel. Continue / load / Settings never ask for it; an old save
+   with no difficulty simply plays as Normal. */
+const DIFFICULTIES={
+ easy:{key:"easy",icon:"🌱",label:"Easy",fee:1.15,booking:.85,ad:.85,heat:.75,evidence:.75,
+  ds:"Guests pay 15% more and come sooner; ads cost 15% less; heat and evidence rise 25% slower."},
+ normal:{key:"normal",icon:"🏚️",label:"Normal",fee:1,booking:1,ad:1,heat:1,evidence:1,
+  ds:"The motel as balanced — standard guest fees, bookings, ad costs, heat and evidence."},
+ hard:{key:"hard",icon:"💀",label:"Hard",fee:.9,booking:1.15,ad:1.15,heat:1.25,evidence:1.25,
+  ds:"Guests pay 10% less and come slower; ads cost 15% more; heat and evidence rise 25% faster."}};
+function difficultyKey(k){return DIFFICULTIES[k]?k:"normal";}
+function difficultyNow(){return DIFFICULTIES[difficultyKey(typeof S!=="undefined"&&S?S.difficulty:null)];}
+function wordFeeMult(){return clamp(.85+ensureBalance().word/333,.85,1.15)*difficultyNow().fee;}
 function radioHost(){try{if(hiredCount("radio"))return{role:"radio",name:"Vera",icon:"📻",monster:false};
  if(hiredCount("radioMonster"))return{role:"radioMonster",name:"Mr. Bones",icon:"👹",monster:true};}catch(e){}
  return null;}
 function radioBroadcasting(){return !!(S.radioOn&&S.radioBroadcast);}
-function bookingIntervalMult(){return clamp(1.5-ensureBalance().word/100,.6,1.5)*seasonNow().bookMult*((radioHost()&&radioBroadcasting())?.92:1);}
-function adCostMult(){return clamp(1+(50-ensureBalance().word)/100,.6,1.6);}
+function bookingIntervalMult(){return clamp(1.5-ensureBalance().word/100,.6,1.5)*seasonNow().bookMult*((radioHost()&&radioBroadcasting())?.92:1)*difficultyNow().booking;}
+function adCostMult(){return clamp(1+(50-ensureBalance().word)/100,.6,1.6)*difficultyNow().ad;}
 function balanceDesperateTarget(){const w=ensureBalance().word;
  return w<12?0:w<28?1:w<40?2:3;}
 function unionActive(){return ensureBalance().unionNight===S.night;}
@@ -2813,7 +2838,7 @@ function loyaltyGameInfoHtml(){const w=wantedNow(),b=ensureBalance();
   "<b>📢 Knowledge of your motel: "+knowledgePct()+"%</b> — "+giEsc(knowledgeTxt())+". The whole world has to know what is in your motel by the end, completely: every monster type in the motel at 100/100 leaked is FULL knowledge. A monster type that is not in the motel does not count; a new monster you add is unknown until word of it leaks too.",
   "<b>⚔️ Wanted 100 does not end the game by itself</b> — if their information is low when the bar hits 100, they come and attack and <b>you fight back, and the game does not end</b>: they cannot finish your core without knowing what is in the motel. They need <b>full knowledge, completely</b>, before the final attack can end the game. Then they come to attack you — tap an attacker and you go for them with the 🔪 knife yourself, your monsters defend the core, and your 💛 loyal people fight beside you. Drive them off and Wanted falls; if the core falls in the final attack, the game ends.",
   "<b>❤️🛡️ You</b> — "+giEsc(playerStatsTxt())+". The base (your core) has the health and <b>you always have half the health of the base</b>: every time the base gets health, you get health, and your Toughness goes up too. <b>Toughness is your Health minus 5%</b>, chewed through first before your Health when an attacker hits you, and it comes back when nobody is hitting you. Outside an attack your knife still only works in Room 0."]),true);}
-function evidenceAdd(n,why){const b=ensureBalance();b.evidence=clamp(b.evidence+n,0,100);
+function evidenceAdd(n,why){if(n>0)n*=difficultyNow().evidence;const b=ensureBalance();b.evidence=clamp(b.evidence+n,0,100);
  if(n>=3)logMsg("🧾 Evidence +"+Math.round(n)+" ("+Math.round(b.evidence)+"/100)"+(why?" — "+why:"")+". Inspectors love evidence.","warn");}
 function balanceNoteScare(m,g,gained){
  g.scareHits=(g.scareHits||0)+1;
@@ -3325,7 +3350,7 @@ function balanceCardHtml(){
   (b.repeat.length?"<br>🔁 <b>"+b.repeat.length+" happy survivor(s)</b> may return tougher (braver, more sceptical — still Lv1, 15 HP).":"")+
   "</p></div>";}
 function defaultState(){return{
- v:1,night:1,seasonOffset:0,globalPicks:{},radioOn:false,radioBroadcast:false,phoneUploads:[],phase:"build",cash:500,ess:70 /* Corey: new-game start cash EXACTLY buys 1 guest room ($120 fix) + 1 kitchen ($120 fix + $260 kitchen = $380) = $500, $0 left. Existing saves keep their own cash (load overrides this). */,souls:0,fearGathered:0,heat:0,coreHP:100,coreMax:100,bedDoorMat:"wood",bedDoorHp:null,bedDoorTough:null,metalDoors:null,goldDoors:null,woodDoor10:true,doorLadder:true,  guestHp15:true,
+ v:1,difficulty:"normal",night:1,seasonOffset:0,globalPicks:{},radioOn:false,radioBroadcast:false,phoneUploads:[],phase:"build",cash:500,ess:70 /* Corey: new-game start cash EXACTLY buys 1 guest room ($120 fix) + 1 kitchen ($120 fix + $260 kitchen = $380) = $500, $0 left. Existing saves keep their own cash (load overrides this). */,souls:0,fearGathered:0,heat:0,coreHP:100,coreMax:100,bedDoorMat:"wood",bedDoorHp:null,bedDoorTough:null,metalDoors:null,goldDoors:null,woodDoor10:true,doorLadder:true,  guestHp15:true,
  kills:0,fled:0,survived:0,leaked:{altar:0,banshee:0,doll:0,brute:0,vampire:0,crawler:0},nightsDone:0,score:0,xp:0,level:1,unlocksApplied:[],worshipGranted:true,diningUnlocked:false,levelFloorsClaimed:[],lootStorage:{},blackMarket:{day:1,stock:{},trades:0,talk:0,chat:[]},
  altarGuy:{type:"altar",lvl:1,mode:"roam",orderRoomId:null,scareCd:0,cd:0,disabled:0,homeRoomId:8,x:588,y:318,floor:1,tx:588,tfloor:1,dir:-1,walkPh:0,phase:0,state:"haunt",hauntWp:0,hauntWait:0},
  rooms:Array.from({length:16},(_,i)=>({id:i,floor:i<8?2:1,idx:i%8,num:(i<8?301:201)+(i%8),repaired:i<=3||i===8||i===9,haunt:0,kind:i===8?"worship":"guest",trap:null,trapCd:0,trapReady:false,lvl:1,decor:[],locked:false,lockSealed:null,lockT:0,lockCd:0,coldT:0,flickerT:0,cameraLvl:0,cameraOn:true,cameraDisabledT:0}))
@@ -3955,38 +3980,53 @@ let introStage=null,introTimers=[];
 function clearIntroTimers(){introTimers.forEach(t=>clearTimeout(t));introTimers=[];}
 function introLater(fn,ms){introTimers.push(setTimeout(fn,ms));}
 function introPictureSvg(){
- return '<svg viewBox="0 0 800 520" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Abandoned Motel picture — a black devil stands in the middle window with a red light on constantly, and a broken OPEN sign hangs sideways flashing">'
- +'<defs><linearGradient id="inSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1226"/><stop offset=".62" stop-color="#182038"/><stop offset="1" stop-color="#241a30"/></linearGradient>'
+ /* Corey: building smaller, zoomed out — see less of it. The
+    original night scene: dark sky, stars, crescent moon, bare
+    trees and the VACANCY sign around a small motel building in
+    the middle, black devil in the red window, broken OPEN sign
+    hanging sideways. Letterboxed (meet) so the whole scene
+    sits inside the monitor screen with black above and below,
+    title and prompt underneath. */
+ const W=640,H=360;
+ const bx=170,bw=300,wallTop=150,groundY=300;
+ const winW=52,winH=44,colX=i=>188+i*68;
+ const floor1Y=164,floor2Y=232;
+ const doorW=56,doorX=292,doorY=244,doorH=groundY-doorY;
+ const devilCx=colX(2)+winW/2,devilCy=floor1Y+winH/2;
+ const devilK=Math.min(winW/82,winH/104);
+ const win=(x,y,fill)=>'<rect x="'+x+'" y="'+y+'" width="'+winW+'" height="'+winH+'" fill="'+fill+'"/>';
+ const light=(x,y)=>'<rect class="introRoomLight" x="'+(x+3)+'" y="'+(y+3)+'" width="'+(winW-6)+'" height="'+(winH-6)+'" rx="2" fill="#b8860b"/>';
+ let wins="",lights="";
+ const topFill=["#2a2438","#10182b","#26324e","#3a2c1c"];
+ const botFill=["#10182b","#2a2438",null,"#c9930f"];
+ for(let i=0;i<4;i++){wins+=win(colX(i),floor1Y,topFill[i]);if(i!==2)lights+=light(colX(i),floor1Y);}
+ for(let i=0;i<4;i++){if(botFill[i]){wins+=win(colX(i),floor2Y,botFill[i]);lights+=light(colX(i),floor2Y);}}
+ const stars=[[70,52],[128,86],[196,40],[262,66],[352,34],[428,58],[492,42],[540,96],[96,128],[586,150],[44,168],[610,64]]
+  .map(pt=>'<circle cx="'+pt[0]+'" cy="'+pt[1]+'" r="1.8" fill="#d8dcea" opacity=".8"/>').join("");
+ const tree=x=>'<path d="M'+x+' '+groundY+' L'+x+' 232 M'+x+' 252 L'+(x-24)+' 222 M'+x+' 244 L'+(x+22)+' 214 M'+x+' 232 L'+(x-12)+' 206 M'+x+' 232 L'+(x+14)+' 208" stroke="#0d0d16" stroke-width="6" stroke-linecap="round" fill="none"/>';
+ const openW=76,openH=30,openX=doorX-openW+18,openY=doorY-6;
+ return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A small Abandoned Motel building at night, zoomed out under a crescent moon with bare trees and a VACANCY sign — a black devil stands in the middle window with a red light on constantly, and a broken OPEN sign hangs sideways flashing">'
+ +'<defs><linearGradient id="inSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10182e"/><stop offset="1" stop-color="#232a47"/></linearGradient>'
  +'<linearGradient id="inWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3a52"/><stop offset="1" stop-color="#2c2136"/></linearGradient></defs>'
- +'<rect width="800" height="520" fill="url(#inSky)"/>'
- +'<circle cx="688" cy="74" r="34" fill="#f4ead2"/><circle cx="672" cy="64" r="30" fill="#141c34"/>'
- +'<g fill="#dfe8ff"><circle cx="70" cy="52" r="2.4"/><circle cx="168" cy="96" r="1.8"/><circle cx="286" cy="44" r="2.2"/><circle cx="430" cy="80" r="1.7"/><circle cx="540" cy="40" r="2.3"/><circle cx="612" cy="118" r="1.6"/><circle cx="96" cy="150" r="1.6"/><circle cx="744" cy="160" r="2"/></g>'
- +'<path d="M0 452 L800 452 L800 520 L0 520 Z" fill="#141020"/><path d="M330 520 L392 452 L438 452 L520 520 Z" fill="#241a30"/>'
- +'<g stroke="#0a0812" stroke-width="9" stroke-linecap="round" fill="none"><path d="M84 452 L96 340 M96 386 L56 348 M96 368 L138 330 M96 340 L78 292 M96 340 L124 300"/><path d="M716 452 L706 356 M706 398 L668 366 M706 380 L744 344 M706 356 L726 312"/></g>'
- +'<rect x="170" y="196" width="460" height="256" fill="url(#inWall)" stroke="#120d1c" stroke-width="5"/>'
- +'<path d="M150 200 L400 128 L650 200 Z" fill="#1c1426" stroke="#120d1c" stroke-width="5"/>'
- +'<rect x="258" y="86" width="284" height="58" rx="10" fill="#20060d" stroke="#9a4a5e" stroke-width="3"/>'
- +'<text x="400" y="112" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="25" fill="#c97a8a">ABANDONED</text>'
- +'<text x="400" y="137" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="21" letter-spacing="7" fill="#f4ead2">MOTEL</text>'
- +'<rect x="392" y="144" width="16" height="34" fill="#120d1c"/>'
- +'<g stroke="#120d1c" stroke-width="4">'
- +'<rect x="202" y="228" width="58" height="72" fill="#2a2438"/><rect x="292" y="228" width="58" height="72" fill="#10182b"/>'
- +'<rect x="382" y="228" width="58" height="72" fill="#26324e"/><rect x="472" y="228" width="58" height="72" fill="#10182b"/>'
- +'<rect x="562" y="228" width="58" height="72" fill="#3a2c1c"/>'
- +'<rect x="202" y="336" width="58" height="72" fill="#10182b"/><rect x="292" y="336" width="58" height="72" fill="#2a2438"/>'
- +'<rect x="472" y="336" width="58" height="72" fill="#10182b"/><rect x="562" y="336" width="58" height="72" fill="#26324e"/></g>'
- +'<g>'
- +'<rect class="introRoomLight" x="206" y="232" width="50" height="64" rx="3" fill="#b8860b"/>'
- +'<rect class="introRoomLight" x="296" y="232" width="50" height="64" rx="3" fill="#b8860b"/>'
- +'<rect x="386" y="232" width="50" height="64" fill="#a3131b" stroke="#f4ead2" stroke-width="2.5"/><ellipse cx="411" cy="264" rx="30" ry="37" fill="rgba(255,42,42,.38)"/>'
- +'<rect class="introRoomLight" x="476" y="232" width="50" height="64" rx="3" fill="#b8860b"/>'
- +'<rect class="introRoomLight" x="566" y="232" width="50" height="64" rx="3" fill="#b8860b"/>'
- +'<rect class="introRoomLight" x="206" y="340" width="50" height="64" rx="3" fill="#b8860b"/>'
- +'<rect class="introRoomLight" x="296" y="340" width="50" height="64" rx="3" fill="#b8860b"/>'
- +'<rect class="introRoomLight" x="476" y="340" width="50" height="64" rx="3" fill="#b8860b"/>'
- +'<rect class="introRoomLight" x="566" y="340" width="50" height="64" rx="3" fill="#b8860b"/></g>'
- +'<g stroke="#6b4a2a" stroke-width="9"><path d="M556 238 L626 292 M626 238 L556 292"/></g>'
- +'<g class="introDevil" id="introDevil" role="button" tabindex="0" aria-label="Press the black devil to continue to Hell Motel"><rect x="348" y="198" width="126" height="128" rx="8" fill="rgba(255,255,255,0)"/><g class="devilBody">'
+ +'<rect width="'+W+'" height="'+H+'" fill="url(#inSky)"/>'+stars
+ +'<circle cx="568" cy="56" r="25" fill="#f4ead2"/><circle cx="554" cy="48" r="22" fill="#131b31"/>'
+ +'<rect x="0" y="'+groundY+'" width="'+W+'" height="'+(H-groundY)+'" fill="#10131f"/>'
+ +'<path d="M292 '+H+' L314 '+groundY+' L330 '+groundY+' L356 '+H+' Z" fill="#1d2133"/>'
+ +tree(104)+tree(548)
+ +'<rect x="60" y="192" width="84" height="27" rx="5" fill="#0d1a24" stroke="#3ee6c4" stroke-width="2.5"/>'
+ +'<text x="102" y="210" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="15" letter-spacing="2" fill="#3ee6c4">VACANCY</text>'
+ +'<rect x="'+bx+'" y="'+wallTop+'" width="'+bw+'" height="'+(groundY-wallTop)+'" fill="url(#inWall)"/>'
+ +'<path d="M'+(bx-16)+' '+wallTop+' L'+(W/2)+' 118 L'+(bx+bw+16)+' '+wallTop+' Z" fill="#1c1426"/>'
+ +'<rect x="'+(W/2-5)+'" y="114" width="10" height="22" fill="#120d1c"/>'
+ +'<rect x="232" y="70" width="176" height="44" rx="9" fill="#20060d" stroke="#9a4a5e" stroke-width="3"/>'
+ +'<text x="'+(W/2)+'" y="90" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="19" fill="#c97a8a">ABANDONED</text>'
+ +'<text x="'+(W/2)+'" y="108" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="15" letter-spacing="7" fill="#f4ead2">MOTEL</text>'
+ +'<g stroke="#120d1c" stroke-width="4">'+wins+'</g>'
+ +'<g>'+lights
+ +'<rect x="'+(colX(2)+3)+'" y="'+(floor1Y+3)+'" width="'+(winW-6)+'" height="'+(winH-6)+'" fill="#a3131b"/>'
+ +'<ellipse cx="'+devilCx+'" cy="'+devilCy+'" rx="'+(winW*.42)+'" ry="'+(winH*.46)+'" fill="rgba(255,42,42,.38)"/></g>'
+ +'<g stroke="#6b4a2a" stroke-width="7"><path d="M'+(colX(3)-4)+' '+(floor1Y+6)+' L'+(colX(3)+winW+4)+' '+(floor1Y+winH-6)+' M'+(colX(3)+winW+4)+' '+(floor1Y+6)+' L'+(colX(3)-4)+' '+(floor1Y+winH-6)+'"/></g>'
+ +'<g class="introDevil" id="introDevil" role="button" tabindex="0" aria-label="Press the black devil to continue to Hell Motel"><rect x="'+(colX(2)-24)+'" y="'+(floor1Y-24)+'" width="'+(winW+48)+'" height="'+(winH+48)+'" rx="10" fill="rgba(255,255,255,0)"/><g transform="translate('+devilCx+' '+devilCy+') scale('+devilK+') translate(-411 -267)"><g class="devilBody">'
  +'<path d="M384 300 C389 285 399 280 411 280 C423 280 433 285 438 300 Z" fill="#050505"/>'
  +'<path d="M393 252 C379 244 375 228 381 215 C389 229 395 238 401 244 Z" fill="#050505" stroke="rgba(255,70,70,.4)" stroke-width="1.4"/>'
  +'<path d="M429 252 C443 244 447 228 441 215 C433 229 427 238 421 244 Z" fill="#050505" stroke="rgba(255,70,70,.4)" stroke-width="1.4"/>'
@@ -3997,21 +4037,19 @@ function introPictureSvg(){
  +'<ellipse cx="402" cy="266" rx="3.6" ry="2.4" fill="#ff2a2a"/><ellipse cx="420" cy="266" rx="3.6" ry="2.4" fill="#ff2a2a"/>'
  +'<path d="M398 281 Q411 290 424 281" stroke="#ff2a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
  +'<path d="M402 284 L405 284 L403.5 289 Z" fill="#f4ead2"/><path d="M417 284 L420 284 L418.5 289 Z" fill="#f4ead2"/>'
- +'</g></g>'
- +'<text x="231" y="282" text-anchor="middle" font-size="30">🦇</text>'
- +'<rect x="382" y="344" width="58" height="108" fill="#3d0a12" stroke="#120d1c" stroke-width="4"/><circle cx="428" cy="400" r="5" fill="#ffc857"/>'
- +'<rect x="170" y="318" width="460" height="10" fill="#120d1c"/>'
- +'<rect x="96" y="330" width="10" height="122" fill="#120d1c"/><rect x="52" y="288" width="98" height="46" rx="8" fill="#0d1424" stroke="#4aa894" stroke-width="3"/>'
- +'<text x="101" y="317" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="17" fill="#6ab8a6">VACANCY</text>'
- +'<g class="introOpenSign" transform="rotate(20 358 332)">'
- +'<path d="M358 316 L358 332" stroke="#0d0d12" stroke-width="4" stroke-dasharray="4 3"/>'
- +'<rect x="358" y="332" width="112" height="42" rx="7" fill="#14060a" stroke="#ff5470" stroke-width="3"/>'
- +'<text x="414" y="361" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="25" letter-spacing="4" fill="#ff7a90">OPE<tspan fill="#5a2430">N</tspan></text>'
- +'<path d="M362 338 L398 352 L386 362 L434 370" stroke="rgba(244,234,210,.55)" stroke-width="1.6" fill="none"/>'
- +'<path d="M462 332 q7 14 -2 27" stroke="#0d0d12" stroke-width="4" stroke-dasharray="4 3" fill="none"/>'
+ +'</g></g></g>'
+ +'<text x="'+(colX(0)+winW/2)+'" y="'+(floor1Y+winH*.64)+'" text-anchor="middle" font-size="22">🦇</text>'
+ +'<rect x="'+bx+'" y="218" width="'+bw+'" height="6" fill="#120d1c"/>'
+ +'<rect x="'+doorX+'" y="'+doorY+'" width="'+doorW+'" height="'+doorH+'" fill="#3d0a12" stroke="#120d1c" stroke-width="4"/><circle cx="'+(doorX+doorW-11)+'" cy="'+(doorY+doorH*.52)+'" r="4" fill="#ffc857"/>'
+ +'<g class="introOpenSign" transform="rotate(20 '+(openX+openW*.2)+' '+openY+')">'
+ +'<path d="M'+(openX+openW*.2)+' '+(openY-14)+' L'+(openX+openW*.2)+' '+openY+'" stroke="#0d0d12" stroke-width="3.5" stroke-dasharray="4 3"/>'
+ +'<rect x="'+openX+'" y="'+openY+'" width="'+openW+'" height="'+openH+'" rx="6" fill="#14060a" stroke="#ff5470" stroke-width="3"/>'
+ +'<text x="'+(openX+openW/2)+'" y="'+(openY+openH*.7)+'" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="19" letter-spacing="3" fill="#ff7a90">OPE<tspan fill="#5a2430">N</tspan></text>'
+ +'<path d="M'+(openX+5)+' '+(openY+6)+' L'+(openX+openW*.45)+' '+(openY+openH*.55)+' L'+(openX+openW*.32)+' '+(openY+openH*.78)+' L'+(openX+openW*.85)+' '+(openY+openH*.9)+'" stroke="rgba(244,234,210,.55)" stroke-width="1.4" fill="none"/>'
+ +'<path d="M'+(openX+openW-3)+' '+openY+' q7 '+(openH*.35)+' -2 '+(openH*.65)+'" stroke="#0d0d12" stroke-width="3.5" stroke-dasharray="4 3" fill="none"/>'
  +'</g>'
- +'<g stroke="#0a0812" stroke-width="6"><path d="M0 470 H800 M30 452 V488 M90 452 V488 M150 452 V488 M650 452 V488 M710 452 V488 M770 452 V488"/></g>'
  +'</svg>';}
+
 const STICKY_WRITE_MS=29*150+220;
 function stickyNoteHtml(){
  const line=(txt,off)=>txt.split("").map((c,i)=>c===" "?" "
@@ -4021,23 +4059,19 @@ function stickyNoteHtml(){
 function showIntroPicture(){
  clearIntroTimers();introStage="picture";
  const el=$("pcBoot"),live=$("pcLiveView");
- el.setAttribute("aria-label","Abandoned Motel picture in the dark — a black devil stands in the middle window with a red light on constantly behind him, a broken OPEN sign hangs sideways off one chain flashing, and the other windows take turns flickering a dark yellow SOS signal. The picture holds here: press the black devil to continue to Hell Motel.");
+ el.setAttribute("aria-label","Abandoned Motel — a small motel building at night under a crescent moon, with bare trees and a VACANCY sign; a black devil stands in the middle window with a red light on constantly behind him, a broken OPEN sign hangs sideways off one chain flashing, and the other windows take turns flickering a dark yellow SOS signal. The picture holds here: press the black devil in the red window to continue to Hell Motel.");
  live.innerHTML='<div class="introScreen"><div class="introPic">'+introPictureSvg()+'</div>'
-  +'<div class="introShade"></div>'
   +'<div class="introTitle"><span>ABANDONED</span> MOTEL</div>'
-  +'<div class="introMorse" id="introMorse" aria-hidden="true"></div>'
-  +'<div class="introHint">🏚️ the rooms are flickering…</div></div>';
+  +'<div class="introMorse" aria-hidden="true">· · · <b>– – –</b> · · ·</div>'
+  +'<div class="introHint">Press the black devil in the red window to continue</div></div>';
  const devil=$("introDevil");
  const pressDevil=()=>{beep(740,.16,"sine",.035);clearIntroTimers();showIntroHell();};
  devil.onclick=pressDevil;
  devil.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pressDevil();}};
- const rooms=Array.prototype.slice.call(live.querySelectorAll(".introRoomLight")),morse=$("introMorse");
+ const rooms=Array.prototype.slice.call(live.querySelectorAll(".introRoomLight"));
  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  const SOS_LETTERS=[[1,1,1],[3,3,3],[1,1,1]];
  const DARK_YELLOW="#b8860b";
- const hint=live.querySelector(".introHint");
- if(hint)hint.textContent="Press the black devil in the red window to continue";
- morse.innerHTML="· · · − − − · · ·";
  let lastRoom=-1;
  const nextWindow=()=>{
   if(introStage!=="picture")return;
@@ -4064,7 +4098,7 @@ function showIntroPicture(){
   }
 function blackDevilMark(){
  return '<span class="blackDevilMark"><svg viewBox="370 208 82 100" aria-hidden="true" focusable="false">'
- +'<rect x="378" y="214" width="66" height="88" rx="10" fill="#a3131b" stroke="#f4ead2" stroke-width="3"/><ellipse cx="411" cy="258" rx="32" ry="40" fill="rgba(255,42,42,.38)"/>'
+ +'<rect x="378" y="214" width="66" height="88" rx="10" fill="#a3131b"/><ellipse cx="411" cy="258" rx="32" ry="40" fill="rgba(255,42,42,.38)"/>'
  +'<path d="M384 300 C389 285 399 280 411 280 C423 280 433 285 438 300 Z" fill="#050505"/>'
  +'<path d="M393 252 C379 244 375 228 381 215 C389 229 395 238 401 244 Z" fill="#050505" stroke="rgba(255,70,70,.4)" stroke-width="1.4"/>'
  +'<path d="M429 252 C443 244 447 228 441 215 C433 229 427 238 421 244 Z" fill="#050505" stroke="rgba(255,70,70,.4)" stroke-width="1.4"/>'
@@ -4079,12 +4113,12 @@ function blackDevilMark(){
 function showIntroHell(){
  clearIntroTimers();introStage="hell";
  const el=$("pcBoot"),live=$("pcLiveView");
- el.setAttribute("aria-label","Hell Motel — moon, house, the black devil from the house picture and a bat; a quick transition picture, continuing straight through to the Start button inside the game — press Start to see the game modes.");
+ el.setAttribute("aria-label","Hell Motel — moon, house and a bat; a quick transition picture, continuing straight through to the Start button inside the game — press Start to see the game modes.");
  live.innerHTML='<div class="introScreen"><button type="button" class="introHellBtn" id="introHellBtn" '
-  +'aria-label="Hell Motel, with the black devil from the house picture — continuing straight through to the Start button inside the game — press Start to see the game modes">'
+  +'aria-label="Hell Motel — continuing straight through to the Start button inside the game — press Start to see the game modes">'
   +'<span class="modeLabel">🎮 GAME MODE</span>'
   +'<span class="introHellLogo"><span>HELL</span> MOTEL</span>'
-  +'<span class="introHellScene" aria-hidden="true">🌙🏚️'+blackDevilMark()+'🦇</span></button></div>';
+  +'<span class="introHellScene" aria-hidden="true">🌙🏚️🦇</span></button></div>';
  const b=$("introHellBtn");
  let gone=false;
  const go=tapped=>{if(gone||introStage!=="hell")return;gone=true;
@@ -4142,7 +4176,7 @@ function renderStartDesktop(focusSel){
    '<div class="startTopHint">'+(startModesOpen?"🎮 Pick a game mode 👇"
      :startMenuOpen?modeIcon+" "+selectedGameMode+" picked — Continue or New Game 👇"
      :"Press ▶ Start to see the game modes")+"</div></div>"+
-   (startModesOpen||startMenuOpen?"":'<div class="startScene" aria-hidden="true">🌙🏚️'+blackDevilMark()+'🦇</div>')+
+   (startModesOpen||startMenuOpen?"":'<div class="startScene" aria-hidden="true">🌙🏚️🦇</div>')+
    (startModesOpen?"":'<div class="startSavePill" role="status">'+info.pill+"</div>")+
    (startModesOpen
     ?'<nav class="startModes" id="gameModes" aria-label="Game modes"><div class="startModesTitle">🎮 Game Modes — pick one</div>'+
@@ -4214,7 +4248,7 @@ function showStartDesktop(openMenu){
  el.setAttribute("aria-label","Abandoned Motel start screen — the Start button is inside the game at the top; press Start to show the game modes, pick a mode, then Continue, New Game, Options, Settings, Save Slots or How to Play.");
  $("pcBootView").hidden=true;$("pcLiveView").hidden=false;
  renderStartDesktop(openMenu?'[data-start-act="continue"]':"#startBtn");}
-let christmasTimer=null,christmasDevilTimer=null,christmasDevilHideTimer=null;
+let christmasTimer=null,christmasDevilTimer=null,christmasDevilHideTimer=null,christmasDevilShown=false;
 function finishChristmasLoad(){
  if(introStage!=="christmas")return;
  if(christmasTimer){clearTimeout(christmasTimer);christmasTimer=null;}
@@ -4245,8 +4279,9 @@ function showChristmasLoad(){
  if(christmasDevilHideTimer)clearTimeout(christmasDevilHideTimer);
  const devil=$("christmasDevil");
  if(devil){devil.classList.remove("show");devil.innerHTML="";}
- christmasDevilTimer=setTimeout(()=>{
-  if(introStage!=="christmas"||!devil)return;
+ if(!christmasDevilShown)christmasDevilTimer=setTimeout(()=>{
+  if(introStage!=="christmas"||!devil||christmasDevilShown)return;
+  christmasDevilShown=true;
   devil.innerHTML=blackDevilMark();
   devil.classList.add("show");
   christmasDevilHideTimer=setTimeout(()=>{
@@ -4865,6 +4900,7 @@ function manualContinue(){
                   :"⚠️ File "+n+" couldn't be written — old file put back",
   done:ok=>{if(ok)closeMenu(true);else showSavePill(false);}});}
 function normalize(){const def=defaultState();
+ S.difficulty=difficultyKey(S.difficulty);
  S.log=Array.isArray(S.log)?S.log:[];S.guests=Array.isArray(S.guests)?S.guests:[];
  S.log=S.log.filter(e=>!e||!/motion sensor|tracked prey|tracking prey|tracking movement|🎯|📡|picked out|picked guest|picked my guest|vent eyes|yellow eyes|bat eyes|bat watching|bat knows|eyes watching|in shot|target found|person it is hunting|tonight.s person|LOOKING at|marked prey|marked guest|stalking|something moved/i.test(String(e.t||e.msg||"")));
  S.heatFlags=(S.heatFlags&&typeof S.heatFlags==="object")?S.heatFlags:{};
@@ -9766,7 +9802,7 @@ function logMsg(txt,kind){if(TRACKING_LOG_DROP.test(String(txt)))return;
  S.log.unshift({t:clean,n:S.night});if(S.log.length>12)S.log.length=12;
  if(S.tab==="log")renderDrawer();}
 function floater(){}
-function addHeat(n,why){const cut=(1-S.build.sound*.1)*(n>0?1-clamp(motelLoyalty()/100,0,1)*.35:1);
+function addHeat(n,why){if(n>0)n*=difficultyNow().heat;const cut=(1-S.build.sound*.1)*(n>0?1-clamp(motelLoyalty()/100,0,1)*.35:1);
  const v=n*(n>0?cut:1);S.heat=clamp(S.heat+v,0,100);
  if(n>=3)logMsg("🔥 Heat +"+Math.round(v)+(why?" — "+why:""),"warn");}
 function feedEssence(n){S.ess+=n;}
@@ -13593,7 +13629,7 @@ function gameOver(){
   "🔁 Start a new motel",null,()=>{resetGame();});
  updateHUD();save();
 }
-async function resetGame(){enteredGame=true;hadSave=true;pcSite="desktop";const tab=S.tab;S=defaultState();S.tab=tab;guestSeq=1;ghostThrows=[];swapFromId=null;roomMenuCollapsed=false;framePlayerNow();servant=null;butler=null;diningPlates=[null,null,null,null,null,null];resetElevators();updateHUD();renderDrawer();renderSel();renderRoomMenu();logMsg("💵🆕 New game: $500 starting money — exactly enough for 🛏️ 1 guest room ($120) + 🍳 1 kitchen ($380), leaving $0. 🏚️🏚️ Rooms 101 + 102 in front on the ground floor beside the dining hall are boarded up ready — space to put 2 more rooms in front.","good");logMsg("🌸📅 Year 1, SPRING — setup year. The four seasons run 🌸 Spring → ☀️ Summer → 🍂 Autumn → ❄️ Winter, 7 days each. In ⚙️ Settings → Seasons you select Year 2\u2019s 🌍 global event while you are in Year 1.","good");logMsg("🌅⏸ 6:00 AM — time is STOPPED until you press ▶ Start the day. No new customers until 9 AM. Tap rooms to walk, hold them for options, tap the 💻 computer to buy creatures/rooms. Pinch to zoom, drag to pan.","good");
+async function resetGame(difficulty){enteredGame=true;hadSave=true;pcSite="desktop";const tab=S.tab,keepDiff=difficultyKey(difficulty||S.difficulty);S=defaultState();S.difficulty=keepDiff;S.tab=tab;guestSeq=1;ghostThrows=[];swapFromId=null;roomMenuCollapsed=false;framePlayerNow();servant=null;butler=null;diningPlates=[null,null,null,null,null,null];resetElevators();updateHUD();renderDrawer();renderSel();renderRoomMenu();logMsg(difficultyNow().icon+" Difficulty: "+difficultyNow().label+" — "+difficultyNow().ds,"good");logMsg("💵🆕 New game: $500 starting money — exactly enough for 🛏️ 1 guest room ($120) + 🍳 1 kitchen ($380), leaving $0. 🏚️🏚️ Rooms 101 + 102 in front on the ground floor beside the dining hall are boarded up ready — space to put 2 more rooms in front.","good");logMsg("🌸📅 Year 1, SPRING — setup year. The four seasons run 🌸 Spring → ☀️ Summer → 🍂 Autumn → ❄️ Winter, 7 days each. In ⚙️ Settings → Seasons you select Year 2\u2019s 🌍 global event while you are in Year 1.","good");logMsg("🌅⏸ 6:00 AM — time is STOPPED until you press ▶ Start the day. No new customers until 9 AM. Tap rooms to walk, hold them for options, tap the 💻 computer to buy creatures/rooms. Pinch to zoom, drag to pan.","good");
  const wrote=await writeSlotFile(activeSlot,S,null,true);
  return wrote;}
 function stairEntryX(floor,toFloor,which){
@@ -33853,7 +33889,7 @@ function helpHtml(){
   card("💾✅","Autosaves","silent · delete old, write new · only your slot")+
   "</div>";}
 let enteredGame=false;
-let menuView="main",menuOrigin="main",slotsOrigin="main",gmConfirmCb=null,ngSlotSel=activeSlot;
+let menuView="main",menuOrigin="main",slotsOrigin="main",gmConfirmCb=null,ngSlotSel=activeSlot,ngDifficultySel="normal";
 function qualityDpr(){const d=window.devicePixelRatio||1;
  const base=SETTINGS.quality==="fast"?Math.min(d,1.3):SETTINGS.quality==="hd"?Math.min(d,2.25):Math.min(d,1.85);
  let out=base*perfScale;
@@ -33949,7 +33985,7 @@ function playSlot(n){if(fileOp)return;
     else gmMsg(r.reason==="save"
      ?"⚠️ Couldn't save Slot "+from+" (storage full?) — its old file was put back, so you're staying on this motel and nothing is lost."
      :"⚠️ Slot "+n+" could not be loaded — its save looks damaged.");}});}
-function startNewInSlot(n){const doIt=()=>{
+function startNewInSlot(n,difficulty){const diff=difficultyKey(difficulty);const doIt=()=>{
   if(fileOp)return;
   const from=activeSlot,saveFirst=enteredGame&&n!==activeSlot;
   runFileLoading({
@@ -33964,7 +34000,7 @@ function startNewInSlot(n){const doIt=()=>{
    work:async()=>{await withTimeout(idbReady,2500);
      if(saveFirst&&!(await writeSlotFile(from,S,null,true)))return{ok:false,reason:"save"};
      activeSlot=n;persistActiveSlot();
-     const wrote=await resetGame();enteredGame=true;hadSave=true;
+     const wrote=await resetGame(diff);enteredGame=true;hadSave=true;
      return{ok:true,wrote:wrote};},
    failResult:{ok:false,reason:"save"},
    finalMsg:r=>r.ok?"✅ New motel ready — File "+n
@@ -33972,7 +34008,7 @@ function startNewInSlot(n){const doIt=()=>{
    done:r=>{if(r.ok){refreshMain();closeMenu(true);}
      else gmMsg("⚠️ Couldn't save Slot "+from+" (storage full?) — its old file was put back and the new game was not started, so nothing is lost.");}});};
  const sum=slotSummary(n);
- if(sum&&!sum.corrupt)gmConfirm("🏚️ Start a new motel in <b>Slot "+n+"</b>?<br>That wipes the motel saved there (Day "+
+ if(sum&&!sum.corrupt)gmConfirm("🏚️ Start a new motel in <b>Slot "+n+"</b> on "+DIFFICULTIES[diff].icon+" <b>"+DIFFICULTIES[diff].label+"</b>?<br>That wipes the motel saved there (Day "+
   sum.night+", "+fmt$(sum.cash)+"). Your other slots are not touched.","Yes, wipe Slot "+n+" and start",doIt);
  else doIt();}
 function deleteSlot(n){if(n===activeSlot){gmMsg("Slot "+n+" is the motel you're playing — use Reset in Settings to wipe it.");return;}
@@ -33997,7 +34033,7 @@ function renderSlots(){const box=$("gmSlotList");let h="";
   h+="</div></div>";}
  box.innerHTML=h;
  box.querySelectorAll("[data-slot-load]").forEach(b=>b.onclick=()=>playSlot(+b.dataset.slotLoad));
- box.querySelectorAll("[data-slot-new]").forEach(b=>b.onclick=()=>startNewInSlot(+b.dataset.slotNew));
+ box.querySelectorAll("[data-slot-new]").forEach(b=>b.onclick=()=>{renderNew(+b.dataset.slotNew);showView("new");});
  box.querySelectorAll("[data-slot-del]").forEach(b=>b.onclick=()=>deleteSlot(+b.dataset.slotDel));
  box.querySelectorAll("[data-slot-save]").forEach(b=>b.onclick=()=>{const n=+b.dataset.slotSave;
   if(n===activeSlot){manualSave(n,ok=>{renderSlots();gmStatusLine();
@@ -34009,8 +34045,14 @@ function renderSlots(){const box=$("gmSlotList");let h="";
   if(sum&&!sum.corrupt)gmConfirm("💾 Save over <b>Slot "+n+"</b> (Day "+sum.night+", "+fmt$(sum.cash)+
    ")? Its old file is deleted and replaced by a copy of the motel you're playing.","Yes, save over Slot "+n,write);
   else write();});}
-function renderNew(){ngSlotSel=activeSlot;const box=$("gmNewBody");
- const draw=()=>{let h='<div class="setRow"><span class="setLab">Save slot</span><div class="seg" role="group" aria-label="Choose save slot">';
+function renderNew(slot){ngSlotSel=(slot>=1&&slot<=3)?slot:activeSlot;ngDifficultySel="normal";const box=$("gmNewBody");
+ const draw=()=>{let h='<div class="setRow"><span class="setLab">Difficulty</span><div class="seg" role="group" aria-label="Choose difficulty for the new game">';
+  for(const k of["easy","normal","hard"]){const d=DIFFICULTIES[k];
+   h+='<button type="button" data-ng-diff="'+k+'" class="'+(k===ngDifficultySel?"on":"")+'" aria-pressed="'+(k===ngDifficultySel)+'">'+d.icon+" "+d.label+"</button>";}
+  h+="</div></div>";
+  const diff=DIFFICULTIES[ngDifficultySel];
+  h+='<p class="gmNote">'+diff.icon+" <b>"+diff.label+"</b> — "+diff.ds+" Starting money is $500 on every difficulty.</p>";
+  h+='<div class="setRow"><span class="setLab">Save slot</span><div class="seg" role="group" aria-label="Choose save slot">';
   for(let n=1;n<=3;n++){const sum=slotSummary(n);
    h+='<button type="button" data-ng-slot="'+n+'" class="'+(n===ngSlotSel?"on":"")+'" aria-pressed="'+(n===ngSlotSel)+'">Slot '+n+
     "<small style='display:block;font-size:11px;font-weight:600;opacity:.75'>"+(sum&&!sum.corrupt?"Day "+sum.night+" · "+fmt$(sum.cash):sum?"damaged":"empty")+"</small></button>";}
@@ -34019,10 +34061,11 @@ function renderNew(){ngSlotSel=activeSlot;const box=$("gmNewBody");
   h+='<p class="gmNote">'+(sum&&!sum.corrupt?"⚠️ Slot "+ngSlotSel+" already has a motel (Day "+sum.night+", "+fmt$(sum.cash)+
     ") — starting here wipes it. You'll be asked to confirm first.":
     "Slot "+ngSlotSel+" is empty — your new motel starts there, and your current motel stays saved in Slot "+activeSlot+".")+"</p>";
-  h+='<div class="gmBtns"><button type="button" class="primary" id="gmStartNew">🏚️ Start new game<small>Fresh abandoned motel in Slot '+ngSlotSel+"</small></button></div>";
+  h+='<div class="gmBtns"><button type="button" class="primary" id="gmStartNew">🏚️ Start new game<small>'+diff.icon+" "+diff.label+" · fresh abandoned motel in Slot "+ngSlotSel+"</small></button></div>";
   box.innerHTML=h;
+  box.querySelectorAll("[data-ng-diff]").forEach(b=>b.onclick=()=>{ngDifficultySel=b.dataset.ngDiff;draw();});
   box.querySelectorAll("[data-ng-slot]").forEach(b=>b.onclick=()=>{ngSlotSel=+b.dataset.ngSlot;draw();});
-  $("gmStartNew").onclick=()=>startNewInSlot(ngSlotSel);};
+  $("gmStartNew").onclick=()=>startNewInSlot(ngSlotSel,ngDifficultySel);};
  draw();}
 let musicNodes=null,musicTimer=null,audioUnlocked=false;
 function ensureAC(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
@@ -34110,6 +34153,7 @@ function gameInfoHtml(){
   +'<span class="giCount" id="giCount" role="status"></span></div>';
  h+=giSec("🏨 Your motel right now",'<div class="giRows">'+
   giRow("📅 Day & time","Day "+S.night+" · "+clockTxt()+" · "+phase)+
+  giRow(difficultyNow().icon+" Difficulty",difficultyNow().label+" — "+difficultyNow().ds+" Chosen in New Game only and saved with this motel; Continue, loading and Settings never change it.")+
   giRow("⏸ Clock",hold)+
   giRow("🌦️ Weather",wx.icon+" "+wx.label+" · "+wx.temp+"°")+
   giRow("🌸☀️🍂❄️ Season",seasonTxt()+" — every season is "+SEASON_DAYS+" days: 🌸 Spring → ☀️ Summer → 🍂 Autumn → ❄️ Winter, then a new year. "+seasonNow().ds)+
