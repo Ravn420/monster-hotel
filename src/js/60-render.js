@@ -2089,13 +2089,13 @@ function drawStaticScene(F){
        picture — dark wood, gold bat/cross/key, red glow under
        it, number plate on top. Upgraded doors keep the shape
        in their own material. */
-    const dBot=q.y+q.h-13,dOpen=roomDoorOpen(r),dFrac=roomDoorFrac(r);
+    const dBot=q.y+q.h-10,dOpen=roomDoorOpen(r),dFrac=roomDoorFrac(r); /* door zone: right 44wu, h118 */
     if(jay71On()){
      const dName=dOpen&&!roomDoorBroken(r)?"prop-door-open"
       :(ROOM_KINDS[r.kind]&&ROOM_KINDS[r.kind].monster)?"prop-door-haunted"
       :"prop-door-closed";
-     if(dm!=="wood"||!jay71Sprite(dName,q.x+q.w-49,dBot-96,44,96,false,true))
-      picCoffinDoor(q.x+q.w-27,dBot,44,96,r.num,dm,dOpen&&!roomDoorBroken(r));
+     if(dm!=="wood"||!jay71Sprite(dName,q.x+q.w-47,dBot-118,44,118,false,true))
+      picCoffinDoor(q.x+q.w-25,dBot,44,118,r.num,dm,dOpen&&!roomDoorBroken(r));
     }else{
      ctx.fillStyle="#5d3a20";ctx.fillRect(q.x+q.w-40,dBot-92,30,92);
      ctx.strokeStyle="#2e1a0e";ctx.lineWidth=2.4;
