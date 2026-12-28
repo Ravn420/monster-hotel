@@ -40,9 +40,12 @@ function drawBasementSpaces(){
   ctx.fillStyle=armed?"#2a2118":"#141824";rr(x+3,y+3,w-6,hh-6,10);ctx.fill();
   ctx.strokeStyle=armed?"#ffc857":"rgba(120,130,155,.65)";ctx.lineWidth=armed?3:2;
   rr(x+3,y+3,w-6,hh-6,10);ctx.stroke();
-  ctx.strokeStyle="rgba(122,90,58,.9)";ctx.lineWidth=10;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(x+22,y+34);ctx.lineTo(x+w-22,y+hh-36);
-  ctx.moveTo(x+w-22,y+34);ctx.lineTo(x+22,y+hh-36);ctx.stroke();ctx.lineCap="butt";
+  /* buildable plot: dashed gold outline + corner posts, no error X */
+  ctx.strokeStyle="rgba(255,200,87,.45)";ctx.lineWidth=2;ctx.setLineDash([8,7]);
+  rr(x+12,y+12,w-24,hh-24,8);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="rgba(255,200,87,.65)";
+  for(const[cxp,cyp]of[[x+12,y+12],[x+w-12,y+12],[x+12,y+hh-12],[x+w-12,y+hh-12]]){
+   ctx.beginPath();ctx.arc(cxp,cyp,3.4,0,7);ctx.fill();}
   ctx.fillStyle="rgba(10,12,20,.82)";rr(x+w/2-72,y+52,144,44,12);ctx.fill();
   ctx.strokeStyle=armed?"#ffc857":"rgba(255,200,87,.7)";ctx.lineWidth=1.6;
   rr(x+w/2-72,y+52,144,44,12);ctx.stroke();
@@ -1432,10 +1435,21 @@ function drawStaticScene(F){
    if(!r.repaired){ctx.fillStyle="#141824";ctx.fillRect(q.x+3,q.y+3,q.w-6,q.h-6);
      oniInk(5.5);ctx.strokeRect(q.x+3,q.y+3,q.w-6,q.h-6);
      roomDepthBack(q,false,false,false,"boarded");drawOfficeRoomShell(q,"boarded");
-     ctx.strokeStyle="#4a3b2a";ctx.lineWidth=9;
-     ctx.beginPath();ctx.moveTo(q.x+18,q.y+40);ctx.lineTo(q.x+q.w-18,q.y+80);ctx.moveTo(q.x+18,q.y+96);ctx.lineTo(q.x+q.w-18,q.y+58);ctx.stroke();
-     ctx.fillStyle="#8d99b8";ctx.font="800 15px system-ui";ctx.textAlign="center";
-     roomNameText(r.num,q.x+q.w/2,q.y+34);ctx.textAlign="left";
+     /* 🏚️ boarded = dark unlit shell, not a furnished room behind
+        planks: heavy blue-grey veil kills the cosy composite,
+        two slim boards + a build pill say "tap to build" */
+     ctx.fillStyle="rgba(10,12,26,.78)";ctx.fillRect(q.x+3,q.y+3,q.w-6,q.h-6);
+     ctx.fillStyle="rgba(70,90,140,.16)";ctx.fillRect(q.x+3,q.y+3,q.w-6,44);
+     ctx.strokeStyle="rgba(122,90,58,.85)";ctx.lineWidth=7;ctx.lineCap="round";
+     ctx.beginPath();ctx.moveTo(q.x+16,q.y+52);ctx.lineTo(q.x+q.w-16,q.y+86);
+     ctx.moveTo(q.x+16,q.y+104);ctx.lineTo(q.x+q.w-16,q.y+70);ctx.stroke();ctx.lineCap="butt";
+     ctx.fillStyle="#aeb9d4";ctx.font="800 15px system-ui";ctx.textAlign="center";
+     roomNameText(r.num,q.x+q.w/2,q.y+34);
+     ctx.fillStyle="rgba(16,18,34,.88)";rr(q.x+q.w/2-58,q.y+q.h-46,116,24,12);ctx.fill();
+     ctx.strokeStyle="rgba(255,200,87,.75)";ctx.lineWidth=1.6;
+     rr(q.x+q.w/2-58,q.y+q.h-46,116,24,12);ctx.stroke();
+     ctx.fillStyle="#ffe9a8";ctx.font="900 11.5px system-ui";
+     ctx.fillText("🏚️ TAP TO BUILD",q.x+q.w/2,q.y+q.h-30);ctx.textAlign="left";
      if(crossesElev)ctx.restore();continue;}
    const dollWalls=r.kind==="dollhouse";
    const spiderWalls=r.kind==="crawl";
@@ -1527,6 +1541,12 @@ function drawStaticScene(F){
    if(!hybridRoom)roomDepthBack(q,false,robotWalls,kingWalls);
    /* 🏢📐 office room shell, straight, in every room */
    drawOfficeRoomShell(q,r.kind);
+   /* 🎨 break the copy-paste: deterministic per-room light wash
+      (warm/cool/rose by room id+floor) over the shared shell */
+   {const vt=["rgba(255,190,110,.10)","rgba(140,180,255,.09)",
+      "rgba(255,140,170,.08)","rgba(170,255,210,.06)"]
+      [Math.abs((r.id||0)*7+(r.floor||0)*3)%4];
+    ctx.fillStyle=vt;ctx.fillRect(q.x+3,q.y+3,q.w-6,q.h-6);}
    oniInk(5.5);ctx.strokeRect(q.x+3,q.y+3,q.w-6,q.h-6);
    if(robotWalls){
     const lvlCols=["#ff5f57","#ff9f43","#ffd76a","#7ed957","#4cc9f0","#b388ff"];

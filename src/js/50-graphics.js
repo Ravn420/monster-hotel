@@ -301,6 +301,8 @@ function picRoomShell(q,kind){
  if(picShellSeen.set.has(key))return 1;
  picShellSeen.set.add(key);
  {const sh=jay71ShellFor(kind);
+  /* vary crop focus per room cell so neighbours aren't identical */
+  sh[1]=clamp(sh[1]+(((Math.round(q.x/190)+Math.round(q.y/190)*3)%5)-2)*.07,.28,.72);
   const furnKinds=["guest","luxury","dining","relax","coffin","wailing","lair","trap",
    "worship","seance","temple","decoy","boarded","lobby"];
   const shellOk=jay71Shell(sh[0],q,sh[1],furnKinds.includes(kind));
@@ -1291,7 +1293,7 @@ function drawJayProps(){
     {x:px-ph/2,y:py-ph,w:ph,h:ph},{wall:py<fy-10});
    const _jc=itemCenter(c);rotSave(_jc.x,_jc.y,c,0,0);
    jayDraw(nm,px+c.dx,py+c.dy,ph,false);ctx.restore();};
-  if(!r.repaired){jp("prop-cobweb",lx,q.y+62,58);continue;}
+  if(!r.repaired){jp("prop-cobweb",lx,q.y+40,34);continue;}
   switch(r.kind){
    case "guest":{const p=jayPick(["prop-luggage","prop-do-not-disturb",
      S.phase==="night"?"prop-window-night":"prop-window-day"],id);
@@ -3798,7 +3800,7 @@ function drawElevatorBackFor(cab){if(!onScreenX(cab.shaft.x-115,230))return;cons
  const night=S.phase==="night";
  const shaftTop=towerTopY()-202;
  const swg=ctx.createLinearGradient(320,shaftTop,320,518);
- swg.addColorStop(0,night?"#4a1220":"#5c1a2a");swg.addColorStop(1,night?"#2a0a14":"#3a0f1c");
+ swg.addColorStop(0,night?"#38101c":"#46202e");swg.addColorStop(1,night?"#22101a":"#2e1622");
  ctx.fillStyle=swg;ctx.fillRect(320,shaftTop,190,518-shaftTop);
  ctx.fillStyle="#3a0f1c";ctx.fillRect(358,shaftTop,114,518-shaftTop);
  ctx.fillStyle="#1c060e";ctx.fillRect(366,shaftTop+8,98,510-shaftTop);
@@ -3845,8 +3847,8 @@ function drawElevatorBackFor(cab){if(!onScreenX(cab.shaft.x-115,230))return;cons
      ctx.fillStyle="#ffe9a8";ctx.font="800 10px system-ui";ctx.textAlign="center";
      ctx.fillText(cx0<400?"←":"→",cx0+19,top+66);ctx.textAlign="left";}}
  for(let fl=0;fl<=roofFloor();fl++){const top=FLOOR_Y[fl]-168;if(top+172<drawVisTop||top>drawVisBot)continue;
-   ctx.strokeStyle="#7a0e1e";ctx.lineWidth=7;ctx.strokeRect(364,top,102,172);
-   ctx.strokeStyle="#f6d365";ctx.lineWidth=3;ctx.strokeRect(364,top,102,172);
+   ctx.strokeStyle="rgba(122,14,30,.75)";ctx.lineWidth=5;ctx.strokeRect(364,top,102,172);
+   ctx.strokeStyle="rgba(246,211,101,.8)";ctx.lineWidth=2;ctx.strokeRect(364,top,102,172);
    /* the little floor-number box in the middle over the doors is drawn
       in drawElevatorFrontFor, on top of the cabin */}
  ctx.restore();
@@ -5651,18 +5653,18 @@ function drawMainFloor(){
     ctx.restore();});
   ctx.restore();
   if(!diningUnlocked()){
-   ctx.fillStyle="rgba(4,4,10,.52)";ctx.fillRect(d.x+3,d.y+3,d.w-6,d.h-6);
+   ctx.fillStyle="rgba(4,4,10,.66)";ctx.fillRect(d.x+3,d.y+3,d.w-6,d.h-6);
    ctx.save();ctx.beginPath();ctx.rect(d.x+3,d.y+3,d.w-6,d.h-6);ctx.clip();
-   ctx.translate(d.x+d.w/2,452);ctx.rotate(-.16);
-   for(const py of[-52,0,52]){ctx.fillStyle="#5a4030";rr(-d.w/2-16,py-13,d.w+32,26,4);ctx.fill();
-    ctx.strokeStyle="rgba(20,12,6,.85)";ctx.lineWidth=2.4;rr(-d.w/2-16,py-13,d.w+32,26,4);ctx.stroke();
-    ctx.fillStyle="rgba(255,220,170,.16)";ctx.fillRect(-d.w/2-16,py-13,d.w+32,5);
+   ctx.translate(d.x+d.w/2,452);ctx.rotate(-.10);
+   for(const py of[-44,44]){ctx.fillStyle="rgba(90,64,48,.92)";rr(-d.w/2-16,py-9,d.w+32,18,4);ctx.fill();
+    ctx.strokeStyle="rgba(20,12,6,.85)";ctx.lineWidth=2.4;rr(-d.w/2-16,py-9,d.w+32,18,4);ctx.stroke();
+    ctx.fillStyle="rgba(255,220,170,.16)";ctx.fillRect(-d.w/2-16,py-9,d.w+32,4);
     ctx.fillStyle="#2b1c10";for(const nx of[-d.w/2+26,d.w/2-26]){
      ctx.beginPath();ctx.arc(nx,py,3.4,0,7);ctx.fill();}}
    ctx.restore();
    const pulse=REDUCED?0:Math.sin(timeNow*3.2)*3;
-   ctx.font="42px system-ui";ctx.textAlign="center";
-   ctx.fillText("🔒",d.x+d.w/2,458+pulse*.4);
+   ctx.font="30px system-ui";ctx.textAlign="center";
+   ctx.fillText("🔒",d.x+d.w/2,452+pulse*.4);
    ctx.font="900 14px system-ui";
    const lbl="TAP TO UNLOCK · "+fmt$(DINING_UNLOCK_COST);
    const lw=ctx.measureText(lbl).width+26;

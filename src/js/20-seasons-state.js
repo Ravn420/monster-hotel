@@ -568,10 +568,17 @@ function barBottom(){const now=performance.now();
    floor big on the phone), remember the zoom he pinches to, and
    never start zoomed right out on the whole tiny motel — pinch
    out in game still fits the whole building whenever he wants. */
-function readableZoomFloor(){const W=window.innerWidth||360,H=window.innerHeight||640;
- return H>W?clamp(560*W/(H*430),.45,1.2):.62;}
-function defaultCamZoom(){const W=window.innerWidth||360,H=window.innerHeight||640;
- return H>W?clamp(560*W/(H*300),.55,1.35):1;}
+/* 🎬 diorama view: entry frames ~2.3 rooms wide (viewW≈440 world
+   units) centred on the caretaker, like Corey's concept — rooms,
+   furniture and characters readable on a phone. Pinch-out in game
+   still fits the whole building (camMinZoom unchanged). Stage
+   size, not window size: the canvas is shorter than the window,
+   which is why the old formula landed ~5 rooms wide. */
+function dioramaZoom(viewWTarget){const W=(typeof stageCssW!=="undefined"&&stageCssW)||window.innerWidth||360,
+  H=(typeof stageCssH!=="undefined"&&stageCssH)||window.innerHeight||640;
+ return H>W?clamp(560*W/(H*(viewWTarget||440)),.8,1.7):1.05;}
+function readableZoomFloor(){return dioramaZoom(470);}
+function defaultCamZoom(){return dioramaZoom(440);}
 let camZoom=(SETTINGS.camZoom>0?Math.max(SETTINGS.camZoom,readableZoomFloor()):defaultCamZoom()),camZoomTarget=camZoom;
 let camZoomSaveT=null;
 function rememberCamZoom(){if(camZoomSaveT)clearTimeout(camZoomSaveT);
@@ -596,7 +603,7 @@ function setCamZoom(z,anchorCssX,anchorCssY){
 function fitCam(){camZoomTarget=camMinZoom();rememberCamZoom();camYTarget=camMinY();
  camTarget=clamp(camTarget,0,camMaxX());}
 function framePlayerNow(){const sp=S&&S.spirit;if(!sp)return;
- if(camZoomTarget<readableZoomFloor())camZoom=camZoomTarget=readableZoomFloor();
+ if(camZoomTarget<dioramaZoom(440))camZoom=camZoomTarget=dioramaZoom(440);
  camX=camTarget=camCenter(sp.x);
  const y=(typeof sp.y==="number")?sp.y:(FLOOR_Y[sp.floor]!=null?FLOOR_Y[sp.floor]:508);
  camY=camYTarget=camClampY(y-viewWorldH()*.62);}
