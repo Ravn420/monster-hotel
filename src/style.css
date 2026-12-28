@@ -1328,6 +1328,7 @@ input,select,textarea{font-family:"VT323",monospace}
 .modePicCard .mcName{position:relative;z-index:1;background:rgba(0,0,0,.62);border:2px solid #f8c800;border-radius:999px;padding:5px 14px;text-shadow:0 2px 6px #000}
 .startMotelPicTop{margin-top:18px}
 .startSceneBtn{background:none;border:0;cursor:pointer;width:auto;padding:6px 10px;border-radius:16px}.startSceneBtn:active{transform:scale(.94)}.startSceneBtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.startSceneBtn.selected{outline:3px solid #f8c800;outline-offset:2px;background:rgba(248,200,0,.22);box-shadow:0 0 0 2px #282828,0 0 20px rgba(248,200,0,.95)}
 .startModesBack{margin-top:10px;min-height:46px;padding:9px 20px;border-radius:10px;font-weight:900;font-size:17px;
  background:#5c0a16;color:#fff7e6;border:2.5px solid rgba(232,188,90,.85)}
 @media(max-width:720px){
