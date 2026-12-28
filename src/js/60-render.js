@@ -1440,9 +1440,13 @@ function drawStaticScene(F){
         two slim boards + a build pill say "tap to build" */
      ctx.fillStyle="rgba(10,12,26,.78)";ctx.fillRect(q.x+3,q.y+3,q.w-6,q.h-6);
      ctx.fillStyle="rgba(70,90,140,.16)";ctx.fillRect(q.x+3,q.y+3,q.w-6,44);
-     ctx.strokeStyle="rgba(122,90,58,.85)";ctx.lineWidth=7;ctx.lineCap="round";
-     ctx.beginPath();ctx.moveTo(q.x+16,q.y+52);ctx.lineTo(q.x+q.w-16,q.y+86);
-     ctx.moveTo(q.x+16,q.y+104);ctx.lineTo(q.x+q.w-16,q.y+70);ctx.stroke();ctx.lineCap="butt";
+     /* front-facing: three horizontal boards, no plank-X */
+     for(const by of[q.y+56,q.y+92,q.y+128]){
+      ctx.fillStyle="rgba(122,90,58,.92)";rr(q.x+14,by-8,q.w-28,16,3);ctx.fill();
+      ctx.strokeStyle="rgba(20,12,6,.8)";ctx.lineWidth=2;rr(q.x+14,by-8,q.w-28,16,3);ctx.stroke();
+      ctx.fillStyle="rgba(255,220,170,.18)";ctx.fillRect(q.x+14,by-8,q.w-28,4);
+      ctx.fillStyle="#2b1c10";
+      for(const nx of[q.x+28,q.x+q.w-28]){ctx.beginPath();ctx.arc(nx,by,3.2,0,7);ctx.fill();}}
      ctx.fillStyle="#aeb9d4";ctx.font="800 15px system-ui";ctx.textAlign="center";
      roomNameText(r.num,q.x+q.w/2,q.y+34);
      ctx.fillStyle="rgba(16,18,34,.88)";rr(q.x+q.w/2-58,q.y+q.h-46,116,24,12);ctx.fill();
@@ -2085,13 +2089,13 @@ function drawStaticScene(F){
        picture — dark wood, gold bat/cross/key, red glow under
        it, number plate on top. Upgraded doors keep the shape
        in their own material. */
-    const dBot=q.y+q.h-13,dOpen=roomDoorOpen(r),dFrac=roomDoorFrac(r);
+    const dBot=q.y+q.h-10,dOpen=roomDoorOpen(r),dFrac=roomDoorFrac(r); /* door zone: right 44wu, h118 */
     if(jay71On()){
      const dName=dOpen&&!roomDoorBroken(r)?"prop-door-open"
       :(ROOM_KINDS[r.kind]&&ROOM_KINDS[r.kind].monster)?"prop-door-haunted"
       :"prop-door-closed";
-     if(dm!=="wood"||!jay71Sprite(dName,q.x+q.w-49,dBot-96,44,96,false,true))
-      picCoffinDoor(q.x+q.w-27,dBot,44,96,r.num,dm,dOpen&&!roomDoorBroken(r));
+     if(dm!=="wood"||!jay71Sprite(dName,q.x+q.w-47,dBot-118,44,118,false,true))
+      picCoffinDoor(q.x+q.w-25,dBot,44,118,r.num,dm,dOpen&&!roomDoorBroken(r));
     }else{
      ctx.fillStyle="#5d3a20";ctx.fillRect(q.x+q.w-40,dBot-92,30,92);
      ctx.strokeStyle="#2e1a0e";ctx.lineWidth=2.4;

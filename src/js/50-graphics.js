@@ -294,25 +294,167 @@ function picCoffinDoor(cx,bot,w,h,num,mat,open){
   ctx.textAlign="left";}}
 
 /* ---------- 🏨 room shell: isometric depth like the picture ---------- */
+
+/* ============================================================
+   FRONT-FACING ROOMS (Jay, 2026-12-28): rooms match the v7.1
+   reference panels (lobby/day/night/darknet) but straight-on,
+   facing the player — flat purple back wall, cream wainscot,
+   horizontal checker floor band, furniture composed left-to-
+   right from the front-facing v7.1 sprites. No isometric
+   shell composite, no side walls, no diagonal edges.
+   Layout tables: [sprite, xFraction, widthPx@190, heightPx,
+   anchor] anchor floor=base on floor line, wall=top offset,
+   rug=flat on floor band. Kind furniture (bed/cage/tables)
+   still draws over this shell in 60-render. */
+/* Corrected Grok layout spec (2026-12-28): cell 190x178, bands
+   trim y0-10 / purple wall y10-88 / wainscot y60-88 (gold rail
+   y60) / wall-floor line y88 / checker y88-178. Back-row bases
+   bottom-76..84, mid bottom-40..50, front bottom-12..22.
+   Span1 floor furniture x+w<=146 (right 44wu = coffin-door zone,
+   door h118 base bottom-10, drawn in 60-render). Tables below are
+   DRESSING only: gameplay claim furniture (bed/wardrobe/door-table,
+   coffin-bed/cage, morgue drawers, chopping block, storage units,
+   dining tables/chairs) still draws over this shell in 60-render,
+   so table items that duplicate a claim are omitted here.
+   Item: [sprite,x,w,h,baseFromBottom] floor items, or
+   [sprite,x,w,h,-topOffset] wall items. Sorted by base Y at draw. */
+function frontRoomLayout(kind,night,span){
+ const win=night?"prop-window-night":"prop-window-day";
+ const dark=["coffin","wailing","dollhouse","crawl","lair","trap","worship",
+  "seance","temple","decoy","security"].includes(kind);
+ if(kind==="boarded")return[["prop-cobweb",4,40,40,-4]];
+ if(kind==="dining")return[ /* tables/chairs are claim-drawn */
+  ["furniture-chandelier",52,56,52,-0],["furniture-chandelier",200,56,52,-0],
+  ["furniture-red-patterned-rug",90,200,30,12]];
+ if(kind==="lobby"||kind==="relax")return[
+  ["furniture-string-lights",60,150,36,-8],["furniture-string-lights",210,150,36,-8],
+  ["furniture-string-lights",360,150,36,-8],["furniture-string-lights",510,150,36,-8],
+  ["furniture-ghost-picture",250,36,44,-18],["furniture-wall-clock",420,36,44,-18],
+  ["furniture-soul-jar-shelf",452,84,36,-30],["furniture-key-rack",742,44,54,-34],
+  ["furniture-red-patterned-rug",300,230,34,12]];
+ if(dark)return[ /* coffin-bed/cage claim-drawn; dresser+helltronic per spec */
+  ["prop-neon-vacancy",6,64,26,-6],["furniture-ghost-picture",120,30,38,-18],
+  [win==="prop-window-night"?win:"prop-window-night",60,46,54,-14],
+  ["furniture-soul-jar-shelf",104,64,30,-30],
+  ["furniture-dresser",86,52,48,78],["prop-helltronic-computer",96,34,34,122],
+  ["furniture-desk-chair",92,36,48,34],
+  ["furniture-monster-plant",112,30,42,16],
+  ["furniture-red-patterned-rug",44,84,24,12]];
+ if(kind==="morgue"||kind==="freezer")return[ /* drawer bank claim-drawn */
+  ["furniture-soul-jar-shelf",58,74,32,-26],["prop-cobweb",4,38,38,-4],
+  ["furniture-radiator",8,44,30,84],["prop-window-night",120,40,48,-14]];
+ if(kind==="table"||kind==="kitchen")return[ /* chopping block claim-drawn */
+  ["furniture-ghost-picture",150,30,38,-18],[win,66,46,54,-14],
+  ["furniture-monster-plant",8,32,44,16],
+  ["furniture-red-patterned-rug",16,110,26,12]];
+ if(kind==="storage"||kind==="shaft"||kind==="shop")return[ /* units claim-drawn */
+  ["prop-cobweb",4,38,38,-4],["prop-cobweb",140,34,34,-4],
+  ["furniture-ghost-picture",78,30,38,-18],
+  ["prop-luggage",116,30,36,16]];
+ /* guest/luxury/bunk/default span1: bed+wardrobe+door-table claim-drawn;
+    wall decor + rug + front luggage from the table. Span>=2 adds the
+    wardrobe/armchair/TV module in the second segment (see shell). */
+ return[
+  ["furniture-ceiling-fan",76,44,30,-0],
+  [win,66,46,54,-14],
+  ["furniture-ghost-picture",18,28,36,-18],
+  ["furniture-ghost-picture",120,28,36,-18],
+  ["furniture-ac-unit",116,40,24,-6],
+  ["furniture-string-lights",28,130,34,-8],
+  ["furniture-red-patterned-rug",40,84,24,12],
+  ["prop-luggage",116,28,34,16]];}
+function frontRoomShell(q,kind){
+ const x0=q.x+3,x1=q.x+q.w-3,top=q.y+3,bot=q.y+q.h-3,W=x1-x0,H=bot-top;
+ const night=S&&S.phase==="night",boarded=kind==="boarded";
+ const sc=H/172, floorY=top+88*sc; /* wall/floor line y88 of 178 cell */
+ ctx.save();ctx.beginPath();ctx.rect(x0,top,W,H);ctx.clip();
+ /* flat back wall y10-88: deep purple, vertical stripes */
+ const wg=ctx.createLinearGradient(0,top,0,floorY);
+ if(boarded){wg.addColorStop(0,"#241a38");wg.addColorStop(1,"#171126");}
+ else if(kind==="morgue"||kind==="freezer"){ /* cold blue tint over purple */
+  wg.addColorStop(0,"#33456e");wg.addColorStop(1,"#26355c");}
+ else{wg.addColorStop(0,night?"#3d2462":"#55337e");
+  wg.addColorStop(1,night?"#2e1a4c":"#462a6e");}
+ ctx.fillStyle=wg;ctx.fillRect(x0,top,W,floorY-top);
+ ctx.fillStyle="rgba(255,255,255,.045)";
+ for(let sx=x0+8;sx<x1;sx+=22)ctx.fillRect(sx,top,9,floorY-top);
+ ctx.fillStyle="rgba(10,5,20,.20)";
+ for(let sx=x0+19;sx<x1;sx+=22)ctx.fillRect(sx,top,2,floorY-top);
+ /* ceiling trim y0-10 */
+ ctx.fillStyle="#5d3a20";ctx.fillRect(x0,top,W,10*sc);
+ ctx.fillStyle="#8a5a30";ctx.fillRect(x0,top+10*sc,W,2.4);
+ /* cream wainscot y60-88, gold rail y60 */
+ const wTop=top+60*sc;
+ ctx.fillStyle=boarded?"#4a4038":"#f2e3c2";ctx.fillRect(x0,wTop,W,floorY-wTop);
+ ctx.fillStyle=boarded?"#3a322c":"#e8d5ae";ctx.fillRect(x0,wTop+6,W,floorY-wTop-6);
+ ctx.fillStyle="#c9a86a";ctx.fillRect(x0,wTop,W,3.4);
+ ctx.strokeStyle="rgba(150,115,70,.55)";ctx.lineWidth=1.3;
+ for(let px=x0+14;px<x1-8;px+=32)ctx.strokeRect(px,wTop+7,22,Math.max(6,floorY-wTop-12));
+ /* red skirting on the y88 line */
+ ctx.fillStyle="#8e1f30";ctx.fillRect(x0,floorY-4,W,4);
+ /* checker floor y88-178: ~24wu squares, rows compressing
+    18/14/11/9 (scaled to fill the 90wu band), aligned columns */
+ const rowW=[18,14,11,9],rowSum=52;let ry=floorY;
+ for(let rI=0;rI<4;rI++){
+  const rh=(bot-floorY)*rowW[rI]/rowSum,cw=24,off=(rI%2)*cw/2;
+  for(let cx=x0-off,i=0;cx<x1;cx+=cw,i++){
+   ctx.fillStyle=(i+rI)%2?(boarded?"#2c3550":"#46598a"):(boarded?"#5a5a66":"#e9e4d2");
+   ctx.fillRect(Math.max(x0,cx),ry,Math.min(cw,x1-cx),rh+.5);}
+  ry+=rh;}
+ ctx.fillStyle="rgba(53,224,101,.06)";ctx.fillRect(x0,floorY,W,bot-floorY);
+ /* neon strip for darknet kinds, straight along trim */
+ if(["coffin","wailing","lair","trap","worship","seance","temple","decoy","security"].includes(kind)){
+  ctx.fillStyle="rgba(255,84,112,.85)";ctx.fillRect(x0+6,top+13,W-12,2.4);
+  ctx.fillStyle="rgba(62,230,196,.55)";ctx.fillRect(x0+6,top+17,W-12,1.6);}
+ /* layout dressing, absolute 190-cell coords, drawn back-to-front
+    by base Y. Wide rooms: repeat discrete sprites per segment,
+    never stretch; last segment respects the 44wu door zone.
+    Variation seed from cell position (room+floor proxy): flip
+    luggage/plant, rug x+-6. Door/label/bed/window never vary. */
+ const span=Math.max(1,Math.round(q.w/190));
+ const seed=Math.abs(Math.round(q.x/190)*7+Math.round(q.y/190)*3);
+ const items=[];
+ const push=(spr,x,w,h,base,flip)=>items.push({spr:spr,x:x,w:w,h:h,base:base,flip:!!flip});
+ if(kind==="lobby"||kind==="dining"){
+  for(const it of frontRoomLayout(kind,night,span))
+   push(it[0],q.x+it[1],it[2],it[3],it[4]);
+ }else{
+  for(let sg=0;sg<span;sg++){
+   const sx=q.x+sg*190,last=sg===span-1;
+   for(const it of frontRoomLayout(kind,night,span)){
+    if(sg>0&&it[4]>=0&&kind!=="boarded")continue; /* floor dressing once */
+    if(last&&span===1&&it[4]>=0&&it[1]+it[2]>146)continue; /* door zone */
+    let ix=it[1];
+    if(it[0].indexOf("rug")>=0)ix+=(seed%3-1)*6;
+    const flip=(it[0]==="prop-luggage"||it[0]==="furniture-monster-plant")&&(seed%2===1);
+    push(it[0],sx+ix,it[2],it[3],it[4],flip);}
+   /* span>=2 guest module right of bed: wardrobe/armchair/TV,
+      discrete sprites in segment 2+, door zone kept in last */
+   if(sg>=1&&!["coffin","wailing","dollhouse","crawl","lair","trap","worship",
+     "seance","temple","decoy","security","morgue","freezer","table","kitchen",
+     "storage","shaft","shop","boarded"].includes(kind)){
+    push("furniture-wardrobe",sx+8,40,84,80);
+    push("furniture-tv-stand",sx+56,56,52,78);
+    if(!(last&&sx+118+44>q.x+q.w-44))push("furniture-armchair",sx+118,44,52,44,seed%2===0);}}}
+ const drawKey=it=>it.base<0?-300:it.spr.indexOf("rug")>=0?-200:it.base>90?70:it.base;
+ items.sort((a,b)=>drawKey(b)-drawKey(a)); /* wall, rug, back->front by base Y; stacked (base>90) after its furniture */
+ for(const it of items){
+  if(it.base<0)jay71Sprite(it.spr,it.x,top-it.base*sc,it.w,it.h,it.flip);
+  else jay71Sprite(it.spr,it.x,bot+3-it.base*sc-it.h,it.w,it.h,it.flip);}
+ if(boarded){ctx.fillStyle="rgba(8,10,22,.45)";ctx.fillRect(x0,top,W,H);}
+ ctx.restore();
+ ctx.strokeStyle="#c0273d";ctx.lineWidth=3;ctx.strokeRect(x0+1.5,top+1.5,W-3,H-3);
+ ctx.strokeStyle="rgba(244,197,66,.85)";ctx.lineWidth=1.2;
+ ctx.strokeRect(x0+4,top+4,W-8,H-8);
+ return 2;}
+
 let picShellSeen={seq:-1,set:null};
 function picRoomShell(q,kind){
  const key=q.x+"|"+q.y+"|"+q.w+"|"+q.h;
  if(picShellSeen.seq!==drawSeq){picShellSeen.seq=drawSeq;picShellSeen.set=new Set();}
  if(picShellSeen.set.has(key))return 1;
  picShellSeen.set.add(key);
- {const sh=jay71ShellFor(kind);
-  /* vary crop focus per room cell so neighbours aren't identical */
-  sh[1]=clamp(sh[1]+(((Math.round(q.x/190)+Math.round(q.y/190)*3)%5)-2)*.07,.28,.72);
-  const furnKinds=["guest","luxury","dining","relax","coffin","wailing","lair","trap",
-   "worship","seance","temple","decoy","boarded","lobby"];
-  const shellOk=jay71Shell(sh[0],q,sh[1],furnKinds.includes(kind));
-  if(shellOk){
-   if(shellOk<2&&!["kitchen","shop","storage","crawl","dollhouse","table",
-        "freezer","morgue","security","shaft"].includes(kind)){
-    const rw=Math.min(q.w-96,300);
-    if(rw>70)jay71Sprite("furniture-red-patterned-rug",
-     q.x+(q.w-48-rw)/2,q.y+q.h-56,rw,50);}
-   return shellOk;}}
+ {return frontRoomShell(q,kind);} /* front-facing, facing Jay */
  /* shell still decoding/failed: flat cosy placeholder, never procedural old-2D shell */
  ctx.fillStyle="#3d2462";ctx.fillRect(q.x+3,q.y+3,q.w-6,q.h-6);
  ctx.fillStyle="#2e1a4c";ctx.fillRect(q.x+3,q.y+q.h-42,q.w-6,39);return 1;
@@ -501,20 +643,25 @@ function picOfficeRoom(a){
  if(picRoomShell({x:x0-3,y:top-3,w:a.w+6,h:bot-top+6},"lobby")){
   /* v7.1 office: lobby shell (tiled wide) + v7.1 sprites only.
      Procedural sofa/window/lamps below are loading fallback only. */
-  jay71Sprite("furniture-string-lights",430,342,320,58);
-  jay71Sprite("furniture-devil-window",642,348,148,96);
-  jay71Sprite("furniture-sofa",632,424,172,72);
-  jay71Sprite("furniture-armchair",448,428,96,72);
-  jay71Sprite("furniture-coffee-table",548,456,88,44);
-  jay71Sprite("furniture-floor-lamp",420,412,34,88);
-  jay71Sprite("furniture-floor-lamp",812,412,34,88);
-  jay71Sprite("furniture-ghost-picture",852,348,54,62);
-  jay71Sprite("furniture-wall-clock",914,348,54,62);
-  jay71Sprite("furniture-soul-jar-shelf",978,352,148,56);
-  jay71Sprite("furniture-key-rack",1136,348,72,82);
-  jay71Sprite("furniture-grandfather-clock",1158,408,56,106);
-  jay71Sprite("prop-door-closed",584,398,52,118,false,true);
-  jay71Sprite("furniture-red-patterned-rug",520,474,330,40);
+  /* reference lobby, front-facing: armchair+sofa left, rug centre,
+     reception desk right, KEYS/clock/soul jars above it */
+  /* Grok lobby table (878w): armchair x36, sofa x108 156x68 base78,
+     coffee-table x140 base30, devil-window x292, ghost x250,
+     clock x420, soul shelf x452, rug x300 230x34 base12,
+     reception x552 176x78 base74, key-rack x742, grandfather x806 */
+  jay71Sprite("furniture-devil-window",x0+292,top+12,104,80);
+  jay71Sprite("furniture-ghost-picture",x0+250,top+18,40,50);
+  jay71Sprite("furniture-wall-clock",x0+420,top+18,40,50);
+  jay71Sprite("furniture-soul-jar-shelf",x0+452,top+30,96,40);
+  jay71Sprite("furniture-key-rack",x0+742,top+34,48,60);
+  jay71Sprite("furniture-red-patterned-rug",x0+300,bot-12-34,230,34);
+  jay71Sprite("furniture-armchair",x0+36,bot-78-64,72,64);
+  jay71Sprite("furniture-sofa",x0+108,bot-78-68,156,68);
+  jay71Sprite("furniture-coffee-table",x0+140,bot-30-40,92,40);
+  jay71Sprite("furniture-floor-lamp",x0+14,bot-80-90,32,90);
+  jay71Sprite("prop-reception-desk",x0+552,bot-74-78,176,78);
+  jay71Sprite("furniture-grandfather-clock",x0+806,bot-76-104,54,104);
+  jay71Sprite("prop-door-closed",x0+700,bot-10-118,44,118,false,true);
   jay71Sprite("furniture-potted-plant",x0+14,bot-52,40,50);
   jay71Sprite("furniture-potted-plant",x1-54,bot-52,40,50);
   return;}
@@ -5655,7 +5802,7 @@ function drawMainFloor(){
   if(!diningUnlocked()){
    ctx.fillStyle="rgba(4,4,10,.66)";ctx.fillRect(d.x+3,d.y+3,d.w-6,d.h-6);
    ctx.save();ctx.beginPath();ctx.rect(d.x+3,d.y+3,d.w-6,d.h-6);ctx.clip();
-   ctx.translate(d.x+d.w/2,452);ctx.rotate(-.10);
+   ctx.translate(d.x+d.w/2,452); /* horizontal boards, front-facing */
    for(const py of[-44,44]){ctx.fillStyle="rgba(90,64,48,.92)";rr(-d.w/2-16,py-9,d.w+32,18,4);ctx.fill();
     ctx.strokeStyle="rgba(20,12,6,.85)";ctx.lineWidth=2.4;rr(-d.w/2-16,py-9,d.w+32,18,4);ctx.stroke();
     ctx.fillStyle="rgba(255,220,170,.16)";ctx.fillRect(-d.w/2-16,py-9,d.w+32,4);
