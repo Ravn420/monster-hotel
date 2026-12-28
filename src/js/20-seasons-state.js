@@ -379,9 +379,9 @@ const SETTINGS=(()=>{const d={sound:false,soundVol:.8,music:false,musicVol:.6,qu
  try{const raw=localStorage.getItem(SETTINGS_KEY);if(raw){const v=JSON.parse(raw);if(v&&typeof v==="object"&&!Array.isArray(v))for(const k of Object.keys(d))if(k in v)d[k]=v[k];}}catch(e){}
  d.sound=d.sound===true;d.music=d.music===true;d.showHint=d.showHint!==false;d.showEvent=d.showEvent!==false;
  if(!["fast","balanced","hd"].includes(d.quality))d.quality="balanced";
- if(d.graphics==="lowpoly")d.graphics="v6"; /* v6 compact supersedes v4 */
- if(!["cosy","v6","hybrid","classic"].includes(d.graphics))d.graphics="cosy";
- if(!(d.cosyForceV>=3)){d.graphics="cosy";d.pictureStyle=true;d.cosyForceV=3;d._cosyMigrated=true;} /* Jay: implement new v7.1 graphics - one-time force, saves untouched */
+ /* Jay/Grok: old 2D graphics completely replaced - v7.1 Cosy Hell rooms/furniture + v6 smooth characters are the only in-game art, clamped on every load so a saved classic/hybrid/v6 pick can never resurface. Settings only; saves untouched. */
+ if(d.graphics!=="cosy"||!(d.cosyForceV>=4)||d.pictureStyle!==true)d._cosyMigrated=true;
+ d.graphics="cosy";d.pictureStyle=true;d.cosyForceV=4;
  
  d.jayV6=true;
  if(![1,2,3].includes(d.speed))d.speed=1;

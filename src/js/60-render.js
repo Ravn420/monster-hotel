@@ -4781,8 +4781,8 @@ function renderDrawer(){
       '<div class="setRow"><span class="setLab">Music volume</span><input type="range" id="pcSetMusicVol" min="0" max="100" value="'+Math.round(SETTINGS.musicVol*100)+'" aria-label="Music volume"></div></div>'+
       '<div class="setSec"><h3>🎨 Quality &amp; speed</h3>'+
       segRow("Quality","quality",[["fast","⚡ Fast"],["balanced","✨ Balanced HD"],["hd","💎 HD"]])+
-   segRow("Graphics","graphics",[["cosy","🏨 Cosy v7.1"],["v6","✨ Jay v6 compact"],["hybrid","🔷 Hybrid v3"],["classic","🏚️ Classic"]])+
-   '<p class="setNote">🏨 <b>Jay\'s Cosy v7.1 is in</b> — his cosy rooms and furniture in the game: purple rooms with checker floors and red rugs, coffin doors, and big-headed smooth characters (you with horns, lantern and the giant gold key). Every room is taller/deeper now so everything fits inside it. ✨ Jay v6 / 🔷 Hybrid v3 / 🏚️ Classic are still here if you want the old looks. Art only — your save and custom creatures are never touched.</p>'+
+   segRow("Graphics","graphics",[["cosy","🏨 Cosy v7.1 + v6 characters"]])+
+   '<p class="setNote">🏨 <b>Jay\'s Cosy v7.1 is in</b> — his cosy rooms and furniture in the game: purple rooms with checker floors and red rugs, coffin doors, and big-headed smooth characters (you with horns, lantern and the giant gold key). Every room is taller/deeper now so everything fits inside it. The old 2D looks are gone — every mode uses these graphics. Art only — your save and custom creatures are never touched.</p>'+
       '<p class="setNote">Fast is smoothest on older phones (lower resolution, lightest detail). Balanced HD is the smart phone default: sharp near your screen\u2019s real pixels, with light detail and cached rooms keeping it smooth — it sharpens up by itself while frames stay fast, and only softens if the frame rate actually drops. HD is full native sharpness. The camera never shakes.</p>'+
       segRow("Game speed","speed",[["1","1×"],["2","2×"],["3","3×"]])+"</div>"+
       '<div class="setSec"><h3>🖥️ UI</h3>'+
@@ -5752,8 +5752,8 @@ function renderSettings(){const box=$("gmSettingsBody");
  '<p class="setNote">Spooky ambient pad, generated in the game. Sound and music start after your first tap.</p></div>'+
  '<div class="setSec"><h3>🎨 Quality &amp; speed</h3>'+
  segRow("Quality","quality",[["fast","⚡ Fast"],["balanced","✨ Balanced HD"],["hd","💎 HD"]])+
-   segRow("Graphics","graphics",[["cosy","🏨 Cosy v7.1"],["v6","✨ Jay v6 compact"],["hybrid","🔷 Hybrid v3"],["classic","🏚️ Classic"]])+
-   '<p class="setNote">🏨 <b>Jay\'s Cosy v7.1 is in</b> — his cosy rooms and furniture in the game: purple rooms with checker floors and red rugs, coffin doors, and big-headed smooth characters (you with horns, lantern and the giant gold key). Every room is taller/deeper now so everything fits inside it. ✨ Jay v6 / 🔷 Hybrid v3 / 🏚️ Classic are still here if you want the old looks. Art only — your save and custom creatures are never touched.</p>'+
+   segRow("Graphics","graphics",[["cosy","🏨 Cosy v7.1 + v6 characters"]])+
+   '<p class="setNote">🏨 <b>Jay\'s Cosy v7.1 is in</b> — his cosy rooms and furniture in the game: purple rooms with checker floors and red rugs, coffin doors, and big-headed smooth characters (you with horns, lantern and the giant gold key). Every room is taller/deeper now so everything fits inside it. The old 2D looks are gone — every mode uses these graphics. Art only — your save and custom creatures are never touched.</p>'+
  '<p class="setNote">Fast is smoothest on older phones (lower resolution, lightest detail). Balanced HD is the smart phone default: sharp near your screen\u2019s real pixels, with light detail and cached rooms keeping it smooth — it sharpens up by itself while frames stay fast, and only softens if the frame rate actually drops. HD is full native sharpness. The camera never shakes.</p>'+
  segRow("Game speed","speed",[["1","1×"],["2","2×"],["3","3×"]])+"</div>"+
  '<div class="setSec"><h3>🖥️ UI</h3>'+

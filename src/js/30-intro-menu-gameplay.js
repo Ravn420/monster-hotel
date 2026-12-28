@@ -101,8 +101,8 @@ function renderStartDesktop(focusSel){
    segRow("Music","music",[["true","🎵 On"],["false","🔇 Off"]])+"</div>"+
    '<div class="setSec"><h3>🎨 Quality &amp; speed</h3>'+
    segRow("Quality","quality",[["fast","⚡ Fast"],["balanced","✨ Balanced HD"],["hd","💎 HD"]])+
-   segRow("Graphics","graphics",[["cosy","🏨 Cosy v7.1"],["v6","✨ Jay v6 compact"],["hybrid","🔷 Hybrid v3"],["classic","🏚️ Classic"]])+
-   '<p class="setNote">🏨 <b>Jay\'s Cosy v7.1 is in</b> — his cosy rooms and furniture in the game: purple rooms with checker floors and red rugs, coffin doors, and big-headed smooth characters (you with horns, lantern and the giant gold key). Every room is taller/deeper now so everything fits inside it. ✨ Jay v6 / 🔷 Hybrid v3 / 🏚️ Classic are still here if you want the old looks. Art only — your save and custom creatures are never touched.</p>'+
+   segRow("Graphics","graphics",[["cosy","🏨 Cosy v7.1 + v6 characters"]])+
+   '<p class="setNote">🏨 <b>Jay\'s Cosy v7.1 is in</b> — his cosy rooms and furniture in the game: purple rooms with checker floors and red rugs, coffin doors, and big-headed smooth characters (you with horns, lantern and the giant gold key). Every room is taller/deeper now so everything fits inside it. The old 2D looks are gone — every mode uses these graphics. Art only — your save and custom creatures are never touched.</p>'+
    segRow("Game speed","speed",[["1","1×"],["2","2×"],["3","3×"]])+
    '<p class="setNote">⚙️ Settings has UI size, save data, backup and reset. Changing options never touches your saved motel.</p></div></section>';
  }else if(startPanel==="how"){
@@ -163,7 +163,7 @@ function renderStartDesktop(focusSel){
  live.querySelectorAll("[data-game-mode]").forEach(b=>b.onclick=()=>{
   const mode=b.dataset.gameMode;beep(660,.1,"sine",.025);
   if(mode==="cosy"){selectedGameMode="Cosy Hell";setGraphics("cosy");}
-  else if(mode==="classic"){selectedGameMode="Classic Motel";setGraphics("classic");}
+  else if(mode==="classic"){selectedGameMode="Classic Motel";setGraphics("cosy");} /* house keeps its label/navigation; art is v7.1+v6 like every mode */
   else{selectedGameMode="Hell Motel";setGraphics("cosy");}
   SETTINGS.gameMode=selectedGameMode;persistSettings();
   startMenuOpen=true;
