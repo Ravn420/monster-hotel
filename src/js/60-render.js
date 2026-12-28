@@ -1879,7 +1879,7 @@ function drawStaticScene(F){
      if(r.kind==="guest"||r.kind==="luxury")drawGuestWardrobe(r,q,null);
      const sbp=singleBedPlace(r),sbx=sbp.x,sbw=sbp.w,sbb=sbp.baseY;
      const _sbc=itemCenter(sbp.claim);rotSave(_sbc.x,_sbc.y,sbp.claim,0,0);
-     if(jay71Sprite("furniture-double-bed",q.x+64,sbb-52,84,52)){
+     if(jay71Sprite("furniture-double-bed",q.x+50,sbb-64,98,64)){
       ctx.restore();
       if(r.kind==="guest"||r.kind==="luxury")drawGuestDoorTable(r,q);
      }else{
@@ -2138,11 +2138,13 @@ function drawStaticScene(F){
       hangs just under them. */
    if(r.kind!=="shop"&&r.kind!=="storage"&&r.kind!=="kitchen"&&r.kind!=="lair"){
     const kd=ROOM_KINDS[r.kind]||ROOM_KINDS.guest;
-    const nm=kd.icon+" "+kd.label+" · "+r.num;
+    /* a8: short pill (icon+number for bedrooms) so labels never clip */
+    const nm=(r.kind==="guest"||r.kind==="luxury"||r.kind==="bunk")
+      ?kd.icon+" "+r.num:kd.icon+" "+kd.label+" "+r.num;
     const wing=roomMainWing(r);
     const ny=q.y+(r.kind==="kitchen"?48:r.kind==="lair"?40:26);
-    ctx.font="900 9.5px system-ui";
-    const nw=Math.min(wing.w-52,ctx.measureText(nm).width+16);
+    ctx.font="900 10.5px system-ui";
+    const nw=Math.min(wing.w-14,ctx.measureText(nm).width+16);
     const nx=wing.x+6;
     ctx.fillStyle="rgba(10,8,20,.82)";rr(nx,ny,nw,16,5);ctx.fill();
     ctx.strokeStyle="rgba(201,168,106,.8)";ctx.lineWidth=1.2;rr(nx,ny,nw,16,5);ctx.stroke();

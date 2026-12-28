@@ -1762,21 +1762,22 @@ function picOfficeRoom(a){
      coffee-table x140 base30, devil-window x292, ghost x250,
      clock x420, soul shelf x452, rug x300 230x34 base12,
      reception x552 176x78 base74, key-rack x742, grandfather x806 */
-  jay71Sprite("furniture-ghost-picture",x0+316,top+20,36,46);
-  jay71Sprite("furniture-ghost-picture",x0+250,top+18,40,50);
-  jay71Sprite("furniture-wall-clock",x0+420,top+18,40,50);
-  jay71Sprite("furniture-soul-jar-shelf",x0+452,top+30,96,40);
-  jay71Sprite("furniture-key-rack",x0+742,top+34,48,60);
-  jay71Sprite("furniture-red-patterned-rug",x0+300,bot-12-34,230,34);
-  jay71Sprite("furniture-armchair",x0+36,bot-78-64,72,64);
-  jay71Sprite("furniture-sofa",x0+108,bot-78-68,156,68);
-  jay71Sprite("furniture-coffee-table",x0+140,bot-30-40,92,40);
-  jay71Sprite("furniture-floor-lamp",x0+14,bot-80-90,32,90);
-  jay71Sprite("prop-reception-desk",x0+552,bot-74-78,176,78);
-  jay71Sprite("furniture-grandfather-clock",x0+806,bot-76-104,54,104);
-  jay71Sprite("prop-door-closed",x0+700,bot-10-118,44,118,false,true);
-  jay71Sprite("furniture-potted-plant",x0+14,bot-52,40,50);
-  jay71Sprite("furniture-potted-plant",x1-54,bot-52,40,50);
+  /* a8 hero composition inside entry frame (~610-1010 world):
+     sofa+coffee left, devil window centre, desk right */
+  jay71Sprite("furniture-string-lights",x0+250,top+6,420,30);
+  jay71Sprite("furniture-devil-window",x0+408,top+16,70,88);
+  jay71Sprite("furniture-ghost-picture",x0+330,top+22,38,48);
+  jay71Sprite("furniture-wall-clock",x0+492,top+20,38,48);
+  jay71Sprite("furniture-soul-jar-shelf",x0+532,top+34,88,38);
+  jay71Sprite("furniture-key-rack",x0+628,top+36,44,56);
+  jay71Sprite("furniture-red-patterned-rug",x0+258,bot-12-32,220,32);
+  jay71Sprite("furniture-sofa",x0+252,bot-74-74,162,74);
+  jay71Sprite("furniture-coffee-table",x0+292,bot-28-38,88,38);
+  jay71Sprite("furniture-floor-lamp",x0+224,bot-78-88,30,88);
+  jay71Sprite("prop-reception-desk",x0+518,bot-70-74,150,74);
+  jay71Sprite("furniture-grandfather-clock",x0+676,bot-74-100,50,100);
+  jay71Sprite("furniture-potted-plant",x0+216,bot-50,38,48);
+  jay71Sprite("furniture-potted-plant",x0+724,bot-50,38,48);
   return;}
  return; /* shell decoding: picRoomShell placeholder already painted; never procedural office */
  /* 🕸️ cobweb + spider, top-left corner */
@@ -5252,40 +5253,22 @@ function drawElevatorOperator(){
   ctx.fillText(String(elevFloorNum(fl)),bx,by+2.6);ctx.textAlign="left";
   ctx._speech=false;
   if(isDest)glow(bx,by,14,"rgba(246,211,101,.9)",.8);});
- const dialW=going&&cab.dest!==curFl?82:52;
+ const dialW=96; if(going&&cab.dest!==curFl){
  ctx.fillStyle="#1c060e";rr(cx-dialW/2,cabTop+4,dialW,24,7);ctx.fill();
  ctx.strokeStyle="#f6d365";ctx.lineWidth=2;rr(cx-dialW/2,cabTop+4,dialW,24,7);ctx.stroke();
  ctx.fillStyle="#ffe9a8";ctx.font="900 15px Georgia";ctx.textAlign="center";
  ctx._speech=true; /* L level label must actually show */
- ctx.fillText((dirn>0?"▲ ":dirn<0?"▼ ":"")+elevLevelLabel(curFl)
-  +(going&&cab.dest!==curFl?" → "+elevLevelLabel(cab.dest):""),cx,cabTop+21);
+ ctx.fillText((dirn>0?"▲ ":dirn<0?"▼ ":"")+(curFl===0?"LOBBY":elevLevelLabel(curFl))
+  +(going&&cab.dest!==curFl?" → "+(cab.dest===0?"LOBBY":elevLevelLabel(cab.dest)):""),cx,cabTop+21);
  ctx._speech=false;
  ctx.textAlign="left";
- if(going)glow(cx,cabTop+16,34,"rgba(246,211,101,.9)",.55);
+ glow(cx,cabTop+16,34,"rgba(246,211,101,.9)",.55);}
  if(timeNow<elevOperatorSay.until)
   drawInfoPill(cx,base-168,"🕴️ "+elevOperatorSay.txt);
  else if(S.sel&&S.sel.kind==="elevOperator")
   drawInfoPill(cx+29,base-166,"🕴️🛗 Elevator Slenderman · "+elevFloorTxt(curFl));
 }
-function drawElevatorFloorDial(cab){
- if(cab!==elev)return;
- if(cab.door>.85&&cab.state!=="closing"&&cab.state!=="moving")return;
- const cabTop=cab.y-138;
- const curFl=clamp(nearestFloor(cab.y),0,roofFloor());
- const going=cab.state==="moving"||cab.state==="closing";
- const dirn=going?(cab.dest>curFl?1:cab.dest<curFl?-1:0):0;
- const label=(dirn>0?"▲ ":dirn<0?"▼ ":"")+elevLevelLabel(curFl)
-  +(going&&cab.dest!==curFl?" → "+elevLevelLabel(cab.dest):"");
- const w=label.length>5?82:50;
- ctx.fillStyle="rgba(28,6,14,.94)";rr(415-w/2,cabTop+34,w,26,8);ctx.fill();
- ctx.strokeStyle="#f6d365";ctx.lineWidth=2.2;rr(415-w/2,cabTop+34,w,26,8);ctx.stroke();
- ctx.fillStyle="#ffe9a8";ctx.font="900 16px Georgia";ctx.textAlign="center";
- ctx._speech=true; /* L level label must actually show */
- ctx.fillText(label,415,cabTop+53);ctx.textAlign="left";
- ctx._speech=false;
- if(cab.state==="opening"||cab.state==="open")
-  glow(415,cabTop+47,36,"rgba(246,211,101,.9)",.6);
-}
+function drawElevatorFloorDial(cab){/* a8: single dial in drawElevatorOperator; duplicate L0 dial removed */}
 function drawElevatorFrontFor(cab){if(!onScreenX(cab.shaft.x-115,230))return;const dx=cab.shaft.x-415;
  ctx.save();ctx.translate(dx,0);
  const cabTop=cab.y-138;
@@ -5384,7 +5367,8 @@ function drawElevatorFrontFor(cab){if(!onScreenX(cab.shaft.x-115,230))return;con
   /* _speech exempts the L label from the small-text suppression —
      Corey asked for L0 / L2 / L3 in these gold boxes, so it shows. */
   ctx._speech=true;
-  ctx.fillText((locked?"🔒 ":"")+elevLevelLabel(fl),415,by+17.5);
+  ctx.font=locked?"900 12px system-ui":"900 15px system-ui";
+  ctx.fillText((locked?"🔒 ":"")+(fl===0?"L·0":elevLevelLabel(fl)),415,by+17.5);
   ctx._speech=false;
   ctx.textAlign="left";}
  drawElevatorFloorDial(cab);
@@ -5881,10 +5865,10 @@ function roomDepthBack(q,black,rainbow,pearl,kind){
    windows and furniture. */
 function roomDepthShade(q,lit,noWin,sleepDark){
  if(perfLite>=2){
-  if(sleepDark){ctx.fillStyle="rgba(4,6,18,.44)";ctx.fillRect(q.x+3,q.y+3,q.w-6,q.h-6);}
+  if(sleepDark){ctx.fillStyle="rgba(4,6,18,.28)";ctx.fillRect(q.x+3,q.y+3,q.w-6,q.h-6);}
   return;}
  ctx.save();ctx.beginPath();ctx.rect(q.x+3,q.y+3,q.w-6,q.h-6);ctx.clip();
- if(sleepDark){ctx.fillStyle="rgba(4,6,18,.44)";ctx.fillRect(q.x+3,q.y+3,q.w-6,q.h-6);}
+ if(sleepDark){ctx.fillStyle="rgba(4,6,18,.28)";ctx.fillRect(q.x+3,q.y+3,q.w-6,q.h-6);}
  if(lit)poly([[q.x+95,q.y+30],[q.x+46,q.y+q.h-4],[q.x+144,q.y+q.h-4]],"rgba(255,214,140,.10)");
  if(!noWin)poly([[q.x+22,q.y+84],[q.x+60,q.y+84],[q.x+104,q.y+q.h-6],[q.x+48,q.y+q.h-6]],
    sleepDark?"rgba(150,180,255,.07)":lit?"rgba(150,180,255,.08)":"rgba(255,226,160,.12)");
@@ -6712,17 +6696,17 @@ function drawMainFloor(){
   ctx._speech=true;
   {const _sg=mainItem("radioSign","📻 Radio sign",{x:940,y:344,w:88,h:30},{wall:true});
    itemSave(_sg);
-   ctx.fillStyle="#ffd98a";rr(948,346,72,21,6);ctx.fill();
-   ctx.strokeStyle="rgba(61,10,18,.7)";ctx.lineWidth=1.6;rr(948,346,72,21,6);ctx.stroke();
-   ctx.textAlign="center";ctx.font="900 11px Georgia";
-   ctx.fillStyle="#3d0a12";ctx.fillText("📻 RADIO",984,360);
+   ctx.fillStyle="#ffd98a";rr(954,348,60,17,6);ctx.fill();
+   ctx.strokeStyle="rgba(61,10,18,.7)";ctx.lineWidth=1.6;rr(954,348,60,17,6);ctx.stroke();
+   ctx.textAlign="center";ctx.font="900 9px Georgia";
+   ctx.fillStyle="#3d0a12";ctx.fillText("RADIO",984,360);
    ctx.restore();}
   {const _sg=mainItem("officeSign","🏢 Office sign",{x:1034,y:344,w:90,h:30},{wall:true});
    itemSave(_sg);
-   ctx.fillStyle="#b8fff2";rr(1042,346,74,21,6);ctx.fill();
-   ctx.strokeStyle="rgba(10,40,34,.7)";ctx.lineWidth=1.6;rr(1042,346,74,21,6);ctx.stroke();
-   ctx.textAlign="center";ctx.font="900 11px Georgia";
-   ctx.fillStyle="#0a2822";ctx.fillText("🏢 OFFICE",1079,360);
+   ctx.fillStyle="#b8fff2";rr(1049,348,60,17,6);ctx.fill();
+   ctx.strokeStyle="rgba(10,40,34,.7)";ctx.lineWidth=1.6;rr(1049,348,60,17,6);ctx.stroke();
+   ctx.textAlign="center";ctx.font="900 9px Georgia";
+   ctx.fillStyle="#0a2822";ctx.fillText("OFFICE",1079,360);
    ctx.restore();}
   ctx._speech=false;
   ctx.textAlign="left";
@@ -6977,10 +6961,13 @@ function drawMainFloor(){
   if(S.sel&&S.sel.kind==="dining"){
     ctx.strokeStyle="rgba(62,230,196,.85)";ctx.lineWidth=3;
     ctx.strokeRect(d.x+3,373,d.w-6,142);}}
- if(!S.lightsOn){ctx.fillStyle="rgba(4,6,18,.30)";ctx.fillRect(232,340,2138,178);}
+ if(!S.lightsOn){ctx.fillStyle="rgba(4,6,18,.16)";ctx.fillRect(232,340,2138,178);}
  {const tv=OFFICE_TV,watching=!!S.spirit.officeResting;
   const _tv=mainItem("officeTv","📺 Office TV",{x:tv.x-4,y:tv.y-7,w:tv.w+8,h:tv.h+15},{wall:true});
   itemSave(_tv);
+  /* a8: TV drawn smaller (devil window is the lobby centrepiece);
+     tap rect above unchanged */
+  ctx.translate(tv.cx,tv.y+2);ctx.scale(.72,.72);ctx.translate(-tv.cx,-tv.y-2);
   ctx.fillStyle="#241a12";ctx.fillRect(tv.cx-16,Math.max(340,tv.y-7),32,8);
   ctx.fillStyle="#3a2c10";ctx.fillRect(tv.cx-4,tv.y-4,8,6);
   glow(tv.cx,tv.y+tv.h/2,86,"rgba(140,200,255,.85)",watching?.55:.34);

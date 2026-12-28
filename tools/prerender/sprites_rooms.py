@@ -12,20 +12,20 @@ import sprites_furniture as F
 from sprites_furniture import Shifted
 
 PALETTES = {
-    'guest-day': dict(wall='#5e3790', wall2='#43256e', wains='#eed9b8',
-                      trim='#4e2f1a', floorA='#e9e0ca', floorB='#8b98b4',
+    'guest-day': dict(wall='#7a4cb4', wall2='#553285', wains='#eed9b8',
+                      trim='#4e2f1a', floorA='#e9e0ca', floorB='#9aa7c2',
                       rug='#a3132e'),
-    'guest-night': dict(wall='#5a3790', wall2='#462a72', wains='#eed9b8',
-                        trim='#4e2f1a', floorA='#e9e0ca', floorB='#8b98b4',
+    'guest-night': dict(wall='#7448ae', wall2='#50307e', wains='#eed9b8',
+                        trim='#4e2f1a', floorA='#e9e0ca', floorB='#9aa7c2',
                         rug='#a3132e'),
-    'dark': dict(wall='#4e2f78', wall2='#261740', wains='#eed9b8',
-                 trim='#4e2f1a', floorA='#d8cfb8', floorB='#2c3a5e',
+    'dark': dict(wall='#65409c', wall2='#3c2566', wains='#eed9b8',
+                 trim='#4e2f1a', floorA='#d8cfb8', floorB='#54648c',
                  rug='#6e1428'),
-    'morgue': dict(wall='#33456e', wall2='#26355c', wains='#c8d4e4',
-                   trim='#2c3a4a', floorA='#d8cfb8', floorB='#3a5a7a',
+    'morgue': dict(wall='#47638f', wall2='#354e78', wains='#c8d4e4',
+                   trim='#2c3a4a', floorA='#d8cfb8', floorB='#5a7fa3',
                    rug='#2c4a6e'),
     'dollhouse': dict(wall='#8a4a6e', wall2='#743a5c', wains='#eed9b8',
-                      trim='#4e2f1a', floorA='#e9e0ca', floorB='#8b98b4',
+                      trim='#4e2f1a', floorA='#e9e0ca', floorB='#9aa7c2',
                       rug='#c94a7a'),
     'crawl': dict(wall='#1c1c2c', wall2='#141422', wains='#3a3a4a',
                   trim='#23233a', floorA='#5a5a66', floorB='#23233a',
@@ -33,20 +33,20 @@ PALETTES = {
     'lair': dict(wall='#6e6e7e', wall2='#565664', wains='#d8d8e0',
                  trim='#3a3a4a', floorA='#d8d8e0', floorB='#4a4a5e',
                  rug='#6e1428'),
-    'kitchen': dict(wall='#6e3a4a', wall2='#5a2c3c', wains='#eed9b8',
-                    trim='#4e2f1a', floorA='#e9e0ca', floorB='#8b98b4',
+    'kitchen': dict(wall='#8a4a5c', wall2='#6e3a4c', wains='#eed9b8',
+                    trim='#4e2f1a', floorA='#e9e0ca', floorB='#9aa7c2',
                     rug='#a3132e'),
-    'storage': dict(wall='#4a3a2c', wall2='#3a2c20', wains='#8a7a5e',
+    'storage': dict(wall='#64503c', wall2='#4e3e2e', wains='#8a7a5e',
                     trim='#33241a', floorA='#d3c6ae', floorB='#6e6455',
                     rug='#6e4a2c'),
-    'shop': dict(wall='#2c5e5a', wall2='#214a46', wains='#eed9b8',
-                 trim='#4e2f1a', floorA='#e9e0ca', floorB='#8b98b4',
+    'shop': dict(wall='#3a7a72', wall2='#2c5e58', wains='#eed9b8',
+                 trim='#4e2f1a', floorA='#e9e0ca', floorB='#9aa7c2',
                  rug='#c9971f'),
-    'boarded': dict(wall='#3d2c56', wall2='#2e2144', wains='#4a4038',
+    'boarded': dict(wall='#52406e', wall2='#3e3054', wains='#4a4038',
                     trim='#33241a', floorA='#5a5a66', floorB='#2c3550',
                     rug='#3a2c3a'),
-    'lobby': dict(wall='#6a439e', wall2='#43256e', wains='#eed9b8',
-                  trim='#4e2f1a', floorA='#e9e0ca', floorB='#8b98b4',
+    'lobby': dict(wall='#8456c0', wall2='#553285', wains='#eed9b8',
+                  trim='#4e2f1a', floorA='#e9e0ca', floorB='#9aa7c2',
                   rug='#a3132e'),
 }
 
@@ -134,7 +134,7 @@ def shell_tile(pal_key):
             sphere(cv, x0+W*bx, top+H*by, 1.6, '#ffe9b8')
         vignette_grade(cv, x0, top, W, H,
                        warm=(150, 200, 255) if cold else (255, 176, 96),
-                       strength=.55 if cold else 1.18)
+                       strength=.45 if cold else .92)
     return f
 
 
