@@ -1440,9 +1440,13 @@ function drawStaticScene(F){
         two slim boards + a build pill say "tap to build" */
      ctx.fillStyle="rgba(10,12,26,.78)";ctx.fillRect(q.x+3,q.y+3,q.w-6,q.h-6);
      ctx.fillStyle="rgba(70,90,140,.16)";ctx.fillRect(q.x+3,q.y+3,q.w-6,44);
-     ctx.strokeStyle="rgba(122,90,58,.85)";ctx.lineWidth=7;ctx.lineCap="round";
-     ctx.beginPath();ctx.moveTo(q.x+16,q.y+52);ctx.lineTo(q.x+q.w-16,q.y+86);
-     ctx.moveTo(q.x+16,q.y+104);ctx.lineTo(q.x+q.w-16,q.y+70);ctx.stroke();ctx.lineCap="butt";
+     /* front-facing: three horizontal boards, no plank-X */
+     for(const by of[q.y+56,q.y+92,q.y+128]){
+      ctx.fillStyle="rgba(122,90,58,.92)";rr(q.x+14,by-8,q.w-28,16,3);ctx.fill();
+      ctx.strokeStyle="rgba(20,12,6,.8)";ctx.lineWidth=2;rr(q.x+14,by-8,q.w-28,16,3);ctx.stroke();
+      ctx.fillStyle="rgba(255,220,170,.18)";ctx.fillRect(q.x+14,by-8,q.w-28,4);
+      ctx.fillStyle="#2b1c10";
+      for(const nx of[q.x+28,q.x+q.w-28]){ctx.beginPath();ctx.arc(nx,by,3.2,0,7);ctx.fill();}}
      ctx.fillStyle="#aeb9d4";ctx.font="800 15px system-ui";ctx.textAlign="center";
      roomNameText(r.num,q.x+q.w/2,q.y+34);
      ctx.fillStyle="rgba(16,18,34,.88)";rr(q.x+q.w/2-58,q.y+q.h-46,116,24,12);ctx.fill();
