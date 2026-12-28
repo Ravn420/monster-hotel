@@ -118,13 +118,14 @@ function jay71Img(path){
   jay71Cache.set(path,e);jay71Prune();}
  e.used=++jay71UseSeq;
  return e.ready?e.img:null;}
-function jay71Preload(){if(!jay71On())return;
+function jay71Preload(){return; /* v8 mesh graphics: no sprite preload */
  const go=()=>{for(const n of["room-lobby","room-day","room-night","room-darknet","motel-exterior"]){
    jay71Img("rooms/layers/"+n+"-shell");jay71Img("rooms/layers/"+n+"-furniture");}};
  if(typeof requestIdleCallback==="function")requestIdleCallback(go,{timeout:2500});else setTimeout(go,300);}
 /* sprite fitted (or cover-cropped) into a rect, bottom anchored,
    so every piece lands exactly inside the space Corey has */
 function jay71Sprite(name,x,y,w,h,flip,cover){
+ return lpSprite(name,x,y,w,h,flip); /* v8: mesh prop, never sprite */
  if(!jay71On())return false;
  const bb=JAY71_BBOX[name];if(!bb)return false;
  const img=jay71Img((name.indexOf("prop-")===0?"props/":"furniture/")+name);
@@ -217,6 +218,11 @@ function picGrad(x0,y0,x1,y1,stops){const g=ctx.createLinearGradient(x0,y0,x1,y1
 
 /* ---------- 🪦 coffin door, exactly like the picture ---------- */
 function picCoffinDoor(cx,bot,w,h,num,mat,open){
+ {const L=[];lpShadow(cx,bot,w);lpCoffinDoorMesh(L,cx,bot,w,h,10,mat,open);lpRender(L);
+  if(num!=null&&num!==""){ctx.fillStyle="#1c1208";ctx.fillRect(cx-13,bot-h-16,26,14);
+   ctx.strokeStyle="#e8c15a";ctx.lineWidth=1.4;ctx.strokeRect(cx-13,bot-h-16,26,14);
+   ctx.fillStyle="#ffe9b8";ctx.font="900 10px Georgia";ctx.textAlign="center";
+   ctx.fillText(String(num),cx,bot-h-5);ctx.textAlign="left";}return;}
  const top=bot-h,half=w/2;
  /* red glow spilling underneath */
  const gg=ctx.createRadialGradient(cx,bot,2,cx,bot,w*.95);
@@ -448,13 +454,782 @@ function frontRoomShell(q,kind){
  ctx.strokeRect(x0+4,top+4,W-8,H-8);
  return 2;}
 
+/* ============================================================
+   v8.0 LOW-POLY DOLLHOUSE (Jay Concept A, 2026-12-28)
+   From-scratch graphics: every room, furniture piece and
+   character is a flat-shaded low-poly mesh (vertices + faces)
+   with procedural painted textures (striped wallpaper, cream
+   wainscot, checker floor, wood grain, quilt facets, rug
+   pattern, stone, metal, book spines) built as subdivided
+   facet grids. Front-facing dollhouse projection with shallow
+   depth: back wall parallel to the player, aligned floor
+   lines, furniture/characters as 3D meshes facing Jay.
+   Painter-sorted by depth; directional light: top lightest,
+   right mid, front base, left darkest. Static rooms ride the
+   existing scene cache; only characters draw per-frame.
+   No v7.1/v6 sprite art renders in rooms/characters any more
+   (asset chunk kept for menus/gallery; see PR notes).
+   ============================================================ */
+const LP={det:1};
+function lpShade(hex,f){
+ if(!hex||hex[0]!=="#")return hex;
+ let n=parseInt(hex.slice(1),16);
+ if(hex.length===4)n=((n>>8&15)*17<<16)|((n>>4&15)*17<<8)|((n&15)*17);
+ const r=Math.min(255,Math.max(0,Math.round((n>>16&255)*f))),
+  g=Math.min(255,Math.max(0,Math.round((n>>8&255)*f))),
+  b=Math.min(255,Math.max(0,Math.round((n&255)*f)));
+ return "rgb("+r+","+g+","+b+")";}
+function lpHash(a,b){let h=Math.sin(a*127.1+b*311.7)*43758.5453;return h-Math.floor(h);}
+function lpFace(L,pts,col,z){L.push({p:pts,c:col,z:z||0});}
+/* quad a-b-c-d (clockwise from top-left), split into 2 facet
+   triangles with deterministic shade jitter = faceted texture */
+function lpQuad(L,a,b,c,d,col,z,jit){
+ const j=jit==null?.07:jit,h=lpHash(a[0]+c[0],a[1]+c[1]);
+ lpFace(L,[a,b,c],lpShade(col,1+(h-.5)*2*j),z);
+ lpFace(L,[a,c,d],lpShade(col,1+((1-h)-.5)*2*j),z);}
+function lpTri(L,a,b,c,col,z){
+ const h=lpHash(a[0]+b[0]+c[0],a[1]+b[1]+c[1]);
+ lpFace(L,[a,b,c],lpShade(col,1+(h-.5)*.14),z);}
+/* textured front face: subdivided facet grid, pattern per cell */
+function lpTexQuad(L,x,y,w,h,z,tex,base){
+ const det=LP.det?1:.55;
+ let cols=Math.max(2,Math.round(w/26*det)),rows=Math.max(2,Math.round(h/24*det));
+ if(tex==="stripes"){cols=Math.max(2,Math.round(w/30*det));rows=2;}
+ if(tex==="checker"){cols=Math.max(2,Math.round(w/30));rows=Math.max(2,Math.round(h/18));}
+ if(tex==="books")rows=Math.max(2,Math.round(h/26));
+ const pal=["#c1272d","#2e7d6b","#e8a13a","#5b4a9e","#3a6ea8","#b56576","#7a4a26","#e8dcc8"];
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const cx=x+w*c/cols,cy=y+h*r/rows,cw=w/cols,ch=h/rows;
+  let col=base;
+  if(tex==="stripes")col=c%2?lpShade(base,1.16):lpShade(base,.86);
+  else if(tex==="checker")col=(c+r)%2?"#46598a":"#e9e4d2";
+  else if(tex==="wood")col=lpShade(base,.88+lpHash(c*3,r*7)*.3);
+  else if(tex==="quilt")col=lpShade(base,.82+((c+r)%3)*.14);
+  else if(tex==="stone")col=lpShade(base,.8+lpHash(c,r)*.42);
+  else if(tex==="metal")col=lpShade(base,.9+((c+r)%2)*.16);
+  else if(tex==="panels")col=(c%2===0&&r%2===0)?lpShade(base,.94):base;
+  else if(tex==="books")col=pal[Math.floor(lpHash(c*13,r*29)*pal.length)];
+  else if(tex==="rug")col=(c===0||r===0||c===cols-1||r===rows-1)?lpShade(base,.72)
+   :((c+r)%2?lpShade(base,1.14):base);
+  lpQuad(L,[cx,cy],[cx+cw,cy],[cx+cw,cy+ch],[cx,cy+ch],col,z,.05);}}
+/* box mesh: front face at z, depth d toward back-right-up */
+function lpBox(L,x,y,w,h,d,col,z,tex){
+ d=d==null?Math.min(14,w*.16):d;
+ const ox=d*.42,oy=-d*.58;
+ lpQuad(L,[x+w,y],[x+w+ox,y+oy],[x+w+ox,y+h+oy],[x+w,y+h],lpShade(col,.68),z-.2,.04); /* right */
+ lpQuad(L,[x,y],[x+ox,y+oy],[x+w+ox,y+oy],[x+w,y],lpShade(col,1.22),z-.1,.04); /* top */
+ if(tex)lpTexQuad(L,x,y,w,h,z,tex,col);
+ else{ /* faceted front: 2x2 grid */
+  const mx=x+w/2,my=y+h/2;
+  lpQuad(L,[x,y],[mx,y],[mx,my],[x,my],col,z);
+  lpQuad(L,[mx,y],[x+w,y],[x+w,my],[mx,my],lpShade(col,.94),z);
+  lpQuad(L,[x,my],[mx,my],[mx,y+h],[x,y+h],lpShade(col,1.05),z);
+  lpQuad(L,[mx,my],[x+w,my],[x+w,y+h],[mx,y+h],lpShade(col,.9),z);}}
+function lpPrism(L,cx,baseY,w,h,d,col,z,tex){ /* tapered box */
+ const tw=w*.6,ox=(d||8)*.42,oy=-(d||8)*.58;
+ lpQuad(L,[cx+w/2,baseY],[cx+tw/2,baseY-h],[cx+tw/2+ox,baseY-h+oy],[cx+w/2+ox,baseY+oy],lpShade(col,.68),z-.2,.04);
+ lpQuad(L,[cx-tw/2,baseY-h],[cx-tw/2+ox,baseY-h+oy],[cx+tw/2+ox,baseY-h+oy],[cx+tw/2,baseY-h],lpShade(col,1.22),z-.1,.04);
+ if(tex){const rows=4;for(let r=0;r<rows;r++){
+   const t0=r/rows,t1=(r+1)/rows,w0=w+(tw-w)*t0,w1=w+(tw-w)*t1;
+   lpQuad(L,[cx-w1/2,baseY-h*t1],[cx+w1/2,baseY-h*t1],[cx+w0/2,baseY-h*t0],[cx-w0/2,baseY-h*t0],
+    lpShade(col,.9+((r%2)*.18)),z,.05);}}
+ else lpQuad(L,[cx-tw/2,baseY-h],[cx+tw/2,baseY-h],[cx+w/2,baseY],[cx-w/2,baseY],col,z);}
+function lpCone(L,cx,baseY,r,h,col,z,seg){
+ seg=seg||(LP.det?8:6);
+ for(let i=0;i<seg;i++){const a0=Math.PI*i/seg,a1=Math.PI*(i+1)/seg;
+  const x0=cx+Math.cos(a0)*r,x1=cx+Math.cos(a1)*r;
+  const sh=.72+.5*Math.abs(Math.sin((a0+a1)/2));
+  lpTri(L,[x0,baseY],[x1,baseY],[cx,baseY-h],lpShade(col,sh),z);}}
+function lpSphere(L,cx,cy,r,col,z,ry){
+ ry=ry||r;const lon=r<9?6:7,lat=3;
+ for(let j=0;j<lat;j++){const p0=Math.PI*j/lat,p1=Math.PI*(j+1)/lat;
+  for(let i=0;i<lon;i++){const a0=Math.PI*i/lon,a1=Math.PI*(i+1)/lon;
+   const pt=(p,a)=>[cx+Math.cos(a)*Math.sin(p)*r,cy-Math.cos(p)*ry];
+   const sh=.68+.55*Math.sin((a0+a1)/2)*Math.sin((p0+p1)/2)+.18*Math.cos((p0+p1)/2);
+   lpQuad(L,pt(p0,a0),pt(p0,a1),pt(p1,a1),pt(p1,a0),lpShade(col,sh),z,.03);}}}
+function lpCyl(L,cx,baseY,r,h,col,z){
+ const seg=LP.det?8:6;
+ for(let i=0;i<seg;i++){const a0=Math.PI*i/seg,a1=Math.PI*(i+1)/seg;
+  const x0=cx+Math.cos(a0)*r,x1=cx+Math.cos(a1)*r;
+  const sh=.7+.5*Math.abs(Math.sin((a0+a1)/2));
+  lpQuad(L,[x0,baseY-h],[x1,baseY-h],[x1,baseY],[x0,baseY],lpShade(col,sh),z,.03);}
+ lpSphere(L,cx,baseY-h,r,lpShade(col,1.15),z+.01,r*.32);}
+function lpRender(L){
+ L.sort((a,b)=>a.z-b.z);
+ for(const f of L){ctx.fillStyle=f.c;ctx.beginPath();
+  ctx.moveTo(f.p[0][0],f.p[0][1]);
+  for(let i=1;i<f.p.length;i++)ctx.lineTo(f.p[i][0],f.p[i][1]);
+  ctx.closePath();ctx.fill();
+  if(LP.det){let mx=0,my=0,nx=1e9,ny=1e9;
+   for(const p of f.p){mx=Math.max(mx,p[0]);my=Math.max(my,p[1]);nx=Math.min(nx,p[0]);ny=Math.min(ny,p[1]);}
+   if((mx-nx)*(my-ny)>900){ctx.strokeStyle="rgba(18,8,28,.16)";ctx.lineWidth=.7;ctx.stroke();}}}}
+function lpShadow(x,baseY,w){
+ ctx.fillStyle="rgba(16,6,26,.34)";ctx.beginPath();
+ ctx.ellipse(x,baseY+2,w*.46,Math.max(2.4,w*.07),0,0,7);ctx.fill();}
+function lpGlowDot(x,y,r,col){
+ const g=ctx.createRadialGradient(x,y,0,x,y,r*3.2);
+ g.addColorStop(0,col);g.addColorStop(1,"rgba(255,190,110,0)");
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*3.2,0,7);ctx.fill();
+ ctx.fillStyle="#ffe9b8";ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+
+/* ---------- furniture mesh builders (rect: x,baseY,w,h) ---------- */
+function lpBed(L,x,baseY,w,h,z,blanket){
+ lpBox(L,x,baseY-h*.92,w*.16,h*.92,8,"#5d3a20",z,"wood"); /* headboard */
+ lpBox(L,x+w*.1,baseY-h*.52,w*.9,h*.34,12,"#e8e0cc",z+.1); /* mattress */
+ lpBox(L,x+w*.34,baseY-h*.56,w*.66,h*.42,12,blanket||"#7a1f4d",z+.2,"quilt");
+ lpBox(L,x+w*.14,baseY-h*.64,w*.2,h*.16,8,"#fff6e0",z+.3); /* pillow */
+ lpBox(L,x+w*.08,baseY-h*.2,w*.92,h*.2,10,"#4a2c16",z+.15,"wood");
+ lpBox(L,x+w*.12,baseY-4,6,4,4,"#2e1a0e",z+.2);lpBox(L,x+w*.9,baseY-4,6,4,4,"#2e1a0e",z+.2);}
+function lpSofa(L,x,baseY,w,h,z,col,arm){
+ col=col||"#6d2a7a";
+ lpBox(L,x,baseY-h,w,h*.62,12,lpShade(col,.9),z,"quilt"); /* back */
+ lpBox(L,x+w*.06,baseY-h*.52,w*.88,h*.34,14,col,z+.2,"quilt"); /* seat */
+ lpBox(L,x,baseY-h*.72,w*.14,h*.72,14,lpShade(col,1.08),z+.3,"quilt");
+ lpBox(L,x+w*.86,baseY-h*.72,w*.14,h*.72,14,lpShade(col,1.08),z+.3,"quilt");
+ if(!arm){lpBox(L,x+w*.2,baseY-h*.78,w*.2,h*.3,6,"#e8a13a",z+.25);
+  lpBox(L,x+w*.62,baseY-h*.78,w*.2,h*.3,6,"#c1272d",z+.25);}}
+function lpWardrobe(L,x,baseY,w,h,z){
+ lpBox(L,x,baseY-h,w,h,12,"#5d3a20",z,"wood");
+ lpBox(L,x+w*.06,baseY-h*.94,w*.4,h*.86,4,"#6e4526",z+.1,"wood");
+ lpBox(L,x+w*.54,baseY-h*.94,w*.4,h*.86,4,"#65401f",z+.1,"wood");
+ lpSphere(L,x+w*.48,baseY-h*.5,2.2,"#e8c15a",z+.3);
+ lpSphere(L,x+w*.56,baseY-h*.5,2.2,"#e8c15a",z+.3);
+ lpBox(L,x-w*.03,baseY-h-4,w*1.06,6,12,"#4a2c16",z+.05,"wood");}
+function lpShelf(L,x,baseY,w,h,z,kind){
+ lpBox(L,x,baseY-h,w,h,10,"#4a2c16",z,"wood");
+ const rows=3;
+ for(let r=0;r<rows;r++){const ry=baseY-h+h*(r+1)/rows;
+  if(kind==="jars"){for(let i=0;i<4;i++){
+    const jx=x+w*(.14+i*.24),jc=["#3ee6c4","#b388ff","#ffc857","#ff8fa3"][(i+r)%4];
+    lpSphere(L,jx,ry-h*.09,w*.07,jc,z+.2,w*.09);
+    lpBox(L,jx-3,ry-h*.2,6,5,3,"#8a6a3a",z+.2);}}
+  else lpTexQuad(L,x+4,ry-h/rows+4,w-8,h/rows-8,z+.1,"books","#7a4a26");
+  lpBox(L,x+2,ry-3,w-4,4,8,"#6e4526",z+.15,"wood");}}
+function lpTable(L,x,baseY,w,h,z,col){
+ lpBox(L,x,baseY-h,w,h*.16,12,col||"#6e4526",z+.2,"wood");
+ lpBox(L,x+w*.06,baseY-h*.84,w*.07,h*.84,6,"#4a2c16",z,"wood");
+ lpBox(L,x+w*.87,baseY-h*.84,w*.07,h*.84,6,"#4a2c16",z,"wood");}
+function lpChair(L,x,baseY,w,h,z,col){
+ lpBox(L,x+w*.08,baseY-h,w*.84,h*.55,6,col||"#7a2a3a",z,"quilt");
+ lpBox(L,x,baseY-h*.48,w,h*.16,10,lpShade(col||"#7a2a3a",1.1),z+.1,"quilt");
+ lpBox(L,x+w*.08,baseY-h*.32,w*.1,h*.32,4,"#3a2412",z);
+ lpBox(L,x+w*.82,baseY-h*.32,w*.1,h*.32,4,"#3a2412",z);}
+function lpDesk(L,x,baseY,w,h,z){
+ lpBox(L,x,baseY-h*.86,w,h*.86,14,"#5d3a20",z,"wood");
+ lpBox(L,x-w*.02,baseY-h,w*1.04,h*.16,16,"#8a5a30",z+.2,"wood");
+ lpBox(L,x+w*.07,baseY-h*.72,w*.36,h*.52,4,"#4a2c6e",z+.1,"panels");
+ lpBox(L,x+w*.57,baseY-h*.72,w*.36,h*.52,4,"#4a2c6e",z+.1,"panels");
+ lpSphere(L,x+w*.5,baseY-h-4,4,"#e8c15a",z+.4);}
+function lpLamp(L,x,baseY,w,h,z,shade){
+ lpCyl(L,x+w/2,baseY,w*.3,4,"#3a2c1c",z);
+ lpBox(L,x+w*.46,baseY-h*.78,w*.08,h*.78,3,"#5d4a2a",z);
+ lpCone(L,x+w/2,baseY-h*.62,w*.5,h*.38,shade||"#e8a13a",z+.2);
+ lpSphere(L,x+w/2,baseY-h*.6,w*.14,"#ffe9b8",z+.3);}
+function lpPlant(L,x,baseY,w,h,z,monster){
+ lpPrism(L,x+w/2,baseY,w*.55,h*.34,8,monster?"#7a2a6e":"#a34a2e",z);
+ const greens=monster?["#2e7d5b","#3fae7a","#7a2a6e"]:["#2e7d4f","#3fae6a","#57c785"];
+ for(let i=0;i<7;i++){const a=-Math.PI/2+(i-3)*.42;
+  const tx=x+w/2+Math.cos(a)*w*.46,ty=baseY-h*.34+Math.sin(a)*h*.62;
+  lpTri(L,[x+w/2,baseY-h*.3],[tx-5,ty+8],[tx,ty],greens[i%3],z+.1+i*.01);}
+ if(monster){lpSphere(L,x+w/2,baseY-h*.72,w*.13,"#e8f2ff",z+.4);
+  lpSphere(L,x+w/2,baseY-h*.72,w*.06,"#241626",z+.5);}}
+function lpRug(L,x,baseY,w,h,z,col){
+ /* flat rug on floor band: perspective quads */
+ const inset=w*.06;
+ lpTexQuad(L,x,baseY-h,w,h,z,"rug",col||"#a3132e");
+ lpQuad(L,[x,baseY-h],[x+w,baseY-h],[x+w-inset,baseY-h-5],[x+inset,baseY-h-5],lpShade(col||"#a3132e",.8),z-.05);}
+function lpWindow(L,x,y,w,h,z,night,devil){
+ lpBox(L,x-3,y-3,w+6,h+6,5,"#4a2c16",z,"wood");
+ const sky=devil?"#5e1220":night?"#1c2a4a":"#a8d2f0";
+ lpTexQuad(L,x,y,w,h,z+.1,"stone",sky);
+ if(night||devil){lpSphere(L,x+w*.72,y+h*.26,w*.13,"#f4f1de",z+.2);
+  for(let i=0;i<5;i++)lpSphere(L,x+w*(.15+lpHash(i,3)*.7),y+h*(.12+lpHash(i,7)*.5),1.6,"#ffffff",z+.2);}
+ else{lpSphere(L,x+w*.3,y+h*.3,w*.16,"#ffffff",z+.2,w*.09);
+  lpSphere(L,x+w*.62,y+h*.22,w*.2,"#ffffff",z+.2,w*.1);}
+ if(devil){lpSphere(L,x+w/2,y+h*.55,w*.2,"#14060a",z+.3,w*.24);
+  lpCone(L,x+w*.36,y+h*.38,w*.07,h*.16,"#14060a",z+.3);
+  lpCone(L,x+w*.64,y+h*.38,w*.07,h*.16,"#14060a",z+.3);
+  lpSphere(L,x+w*.44,y+h*.52,2.4,"#ff3b47",z+.4);
+  lpSphere(L,x+w*.56,y+h*.52,2.4,"#ff3b47",z+.4);}
+ lpBox(L,x+w/2-1.5,y,3,h,2,"#4a2c16",z+.25);
+ lpBox(L,x,y+h/2-1.5,w,3,2,"#4a2c16",z+.25);
+ const curt=devil?"#8e1f30":"#5e2a6e";
+ lpBox(L,x-5,y-4,w*.2,h*.96,4,curt,z+.3,"quilt");
+ lpBox(L,x+w-w*.15,y-4,w*.2,h*.96,4,curt,z+.3,"quilt");}
+function lpPicture(L,x,y,w,h,z,ghost){
+ lpBox(L,x,y,w,h,4,"#8a6a24",z,"wood");
+ lpTexQuad(L,x+3,y+3,w-6,h-6,z+.1,"stone",ghost?"#3d2462":"#2c3a5e");
+ if(ghost){lpSphere(L,x+w/2,y+h*.42,w*.24,"#f4f1de",z+.2,h*.3);
+  lpSphere(L,x+w*.44,y+h*.4,2,"#241626",z+.3);
+  lpSphere(L,x+w*.56,y+h*.4,2,"#241626",z+.3);}
+ else{lpSphere(L,x+w/2,y+h*.4,w*.2,"#b9c4a8",z+.2);
+  lpCone(L,x+w*.36,y+h*.3,w*.08,h*.14,"#b9c4a8",z+.2);
+  lpCone(L,x+w*.64,y+h*.3,w*.08,h*.14,"#b9c4a8",z+.2);}}
+function lpClock(L,x,y,w,h,z,grand){
+ if(grand){lpBox(L,x,y,w,h,10,"#5d3a20",z,"wood");
+  lpSphere(L,x+w/2,y+h*.2,w*.34,"#f2e3c2",z+.2);
+  lpBox(L,x+w*.28,y+h*.42,w*.44,h*.44,4,"#3a2412",z+.1);
+  lpSphere(L,x+w/2,y+h*.62,w*.14,"#e8c15a",z+.2);return;}
+ lpBox(L,x,y,w,h,4,"#8a6a24",z,"wood");
+ lpSphere(L,x+w/2,y+h/2,w*.36,"#f2e3c2",z+.2,h*.36);
+ lpBox(L,x+w/2-1,y+h*.24,2,h*.26,1,"#241626",z+.3);
+ lpBox(L,x+w/2,y+h/2-1,w*.24,2,1,"#241626",z+.3);}
+function lpKeyRack(L,x,y,w,h,z){
+ lpBox(L,x,y,w,h,4,"#4a2c16",z,"wood");
+ for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+  const kx=x+w*(.22+c*.28),ky=y+h*(.2+r*.3);
+  lpSphere(L,kx,ky,2.6,"#e8c15a",z+.2);
+  lpBox(L,kx-1,ky+2,2,7,1,"#e8c15a",z+.2);}}
+function lpCoffinDoorMesh(L,cx,bot,w,h,z,mat,open){
+ const pal=mat==="gold"?"#c9971f":mat==="silver"?"#aeb8c4":mat==="steel"?"#7e8a99"
+  :mat==="metal"?"#5b6675":"#5d3a20";
+ const top=bot-h,half=w/2;
+ const shape=(s)=>[[cx-half*.62*s,top+(1-s)*4],[cx+half*.62*s,top+(1-s)*4],
+  [cx+half*s,top+h*.2],[cx+half*.84*s,bot],[cx-half*.84*s,bot],[cx-half*s,top+h*.2]];
+ if(open)lpFace(L,shape(1),"#0a0512",z-.1);
+ const ox=open?-w*.3:0;
+ const outer=shape(1).map(p=>[p[0]+ox,p[1]]);
+ const inner=shape(.84).map(p=>[p[0]+ox,p[1]+3]);
+ lpFace(L,outer,lpShade(pal,.62),z);
+ /* faceted wood/metal front: vertical plank facets */
+ for(let i=0;i<4;i++){const t0=i/4,t1=(i+1)/4;
+  const x0=cx-half*.84+ox+w*.84*t0,x1=cx-half*.84+ox+w*.84*t1;
+  lpQuad(L,[x0,top+h*.14],[x1,top+h*.14],[x1,bot-2],[x0,bot-2],
+   lpShade(pal,.9+lpHash(i,5)*.35),z+.1,.04);}
+ lpFace(L,inner.map((p,i)=>i<2?[p[0],top+h*.06]:p),lpShade(pal,.55),z+.05);
+ /* gold bat + cross + key */
+ const by=top+h*.26,bs=w*.2;
+ lpTri(L,[cx+ox-bs*1.5,by-bs*.7],[cx+ox,by-bs*.2],[cx+ox-bs*.3,by+bs*.5],"#e8c15a",z+.3);
+ lpTri(L,[cx+ox+bs*1.5,by-bs*.7],[cx+ox+bs*.3,by+bs*.5],[cx+ox,by-bs*.2],"#e8c15a",z+.3);
+ lpSphere(L,cx+ox,by-bs*.3,bs*.34,"#e8c15a",z+.35);
+ lpBox(L,cx+ox-2.4,top+h*.46,4.8,h*.17,2,"#e8c15a",z+.3);
+ lpBox(L,cx+ox-w*.1,top+h*.51,w*.2,4.4,2,"#e8c15a",z+.3);
+ lpSphere(L,cx+ox+half*.55,top+h*.44,w*.07,"#e8c15a",z+.3);
+ lpBox(L,cx+ox+half*.55-1,top+h*.44,2,h*.12,1,"#e8c15a",z+.3);}
+function lpCage(L,x,baseY,w,h,z){
+ lpBox(L,x,baseY-6,w,6,10,"#39424f",z,"metal");
+ lpBox(L,x,baseY-h,w,7,10,"#39424f",z+.2,"metal");
+ for(let i=0;i<7;i++){const bx=x+w*(.06+i*.147);
+  lpBox(L,bx,baseY-h,3.4,h,3,i%2?"#7e8a99":"#5b6675",z+.1,"metal");}
+ lpSphere(L,x+w/2,baseY-h*.42,w*.13,"#7a4a9e",z+.05);
+ lpSphere(L,x+w/2,baseY-h*.46,w*.055,"#ffffff",z+.15);
+ lpSphere(L,x+w/2,baseY-h*.46,w*.028,"#241626",z+.2);}
+function lpStringLights(L,x0,x1,y,z,seed){
+ const n=Math.max(4,Math.round((x1-x0)/26));
+ ctx.strokeStyle="rgba(30,16,40,.75)";ctx.lineWidth=1.6;ctx.beginPath();
+ for(let i=0;i<=n;i++){const t=i/n,sx=x0+(x1-x0)*t,sy=y+Math.sin(t*Math.PI)*13;
+  if(i===0)ctx.moveTo(sx,sy);else ctx.lineTo(sx,sy);}
+ ctx.stroke();
+ for(let i=0;i<=n;i++){const t=i/n,sx=x0+(x1-x0)*t,sy=y+Math.sin(t*Math.PI)*13;
+  lpGlowDot(sx,sy+4,1.9,"rgba(255,190,110,.85)");}}
+function lpCobweb(L,x,y,s,z){
+ ctx.strokeStyle="rgba(235,235,250,.55)";ctx.lineWidth=1.1;
+ for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(x,y);
+  ctx.lineTo(x+s*Math.cos(i*.5),y+s*Math.sin(i*.5));ctx.stroke();}
+ for(let r=.35;r<1.05;r+=.3){ctx.beginPath();
+  for(let i=0;i<=3;i++){const a=i*.5,px=x+s*r*Math.cos(a),py=y+s*r*Math.sin(a);
+   if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.stroke();}
+ lpSphere(L,x+s*.42,y+s*.3,3,"#1c1426",z);}
+
+/* ---------- sprite-name dispatch: old names, new meshes ---------- */
+function lpSprite(name,x,y,w,h,flip){
+ const L=[],baseY=y+h,z=10,nm=name.replace(/^(furniture|prop)-/,"");
+ const night=typeof S!=="undefined"&&S&&S.phase==="night";
+ lpShadow(x+w/2,baseY,Math.min(w,90));
+ switch(nm){
+  case "double-bed":case "bed":lpBed(L,x,baseY,w,h,z,"#2e7d8a");break;
+  case "coffin-bed":lpCoffinDoorMesh(L,x+w/2,baseY,w*.62,h,z,"wood",false);
+   lpBox(L,x+w*.1,baseY-h*.3,w*.8,h*.24,10,"#5e1220",z+.2,"quilt");break;
+  case "sofa":lpSofa(L,x,baseY,w,h,z,"#6d2a7a");break;
+  case "armchair":lpSofa(L,x,baseY,w,h,z,"#8e2a4a",true);break;
+  case "wardrobe":lpWardrobe(L,x,baseY,w,h,z);break;
+  case "bookshelf":lpShelf(L,x,baseY,w,h,z,"books");break;
+  case "soul-jar-shelf":lpShelf(L,x,baseY,w,h,z,"jars");break;
+  case "dining-table":case "coffee-table":case "side-table":case "nightstand":
+   lpTable(L,x,baseY,w,h,z);if(nm==="nightstand")lpLamp(L,x+w*.3,baseY-h,w*.4,h*.7,z+.3);break;
+  case "chair":case "desk-chair":lpChair(L,x,baseY,w,h,z,nm==="desk-chair"?"#2c3a5e":"#7a2a3a");break;
+  case "reception-desk":lpDesk(L,x,baseY,w,h,z);break;
+  case "bar-counter":lpDesk(L,x,baseY,w,h,z);
+   for(let i=0;i<4;i++)lpSphere(L,x+w*(.15+i*.23),baseY-h-6,5,["#3ee6c4","#ff8fa3","#ffc857","#b388ff"][i],z+.4,7);break;
+  case "altar":lpBox(L,x+w*.08,baseY-h*.62,w*.84,h*.62,14,"#3a2c4a",z,"stone");
+   lpBox(L,x,baseY-h*.72,w,h*.14,16,"#574b7a",z+.2,"stone");
+   lpCone(L,x+w/2,baseY-h*.72,w*.16,h*.3,"#b388ff",z+.3);
+   lpSphere(L,x+w/2,baseY-h*.95,5,"#e0c3fc",z+.4);break;
+  case "cage":lpCage(L,x,baseY,w,h,z);break;
+  case "door-closed":lpCoffinDoorMesh(L,x+w/2,baseY,w,h,z,"wood",false);break;
+  case "door-open":lpCoffinDoorMesh(L,x+w/2,baseY,w,h,z,"wood",true);break;
+  case "door-haunted":lpCoffinDoorMesh(L,x+w/2,baseY,w,h,z,"metal",false);
+   lpGlowDot(x+w/2,baseY-h*.7,3,"rgba(62,230,196,.8)");break;
+  case "window-day":lpWindow(L,x,y,w,h,z,false,false);break;
+  case "window-night":lpWindow(L,x,y,w,h,z,true,false);break;
+  case "window-devil":case "devil-window":lpWindow(L,x,y,w,h,z,true,true);break;
+  case "ghost-picture":lpPicture(L,x,y,w,h,z,true);break;
+  case "wall-clock":lpClock(L,x,y,w,h,z,false);break;
+  case "grandfather-clock":lpClock(L,x,y,w,h,z,true);break;
+  case "key-rack":lpKeyRack(L,x,y,w,h,z);break;
+  case "red-patterned-rug":lpRug(L,x,baseY,w,h,z,"#a3132e");break;
+  case "potted-plant":lpPlant(L,x,baseY,w,h,z,false);break;
+  case "monster-plant":lpPlant(L,x,baseY,w,h,z,true);break;
+  case "floor-lamp":lpLamp(L,x,baseY,w,h,z,"#e8a13a");break;
+  case "table-lamp":lpLamp(L,x,baseY,w,h,z,"#c1272d");break;
+  case "fireplace":lpBox(L,x,baseY-h,w,h,12,"#6e3a2e",z,"stone");
+   lpBox(L,x+w*.24,baseY-h*.62,w*.52,h*.62,6,"#1c0d08",z+.1);
+   lpCone(L,x+w/2,baseY-4,w*.2,h*.42,"#ff7b3d",z+.2);
+   lpCone(L,x+w/2,baseY-4,w*.11,h*.3,"#ffc857",z+.3);break;
+  case "minibar-fridge":lpBox(L,x,baseY-h,w,h,12,"#aeb8c4",z,"metal");
+   lpBox(L,x+3,baseY-h*.62,w-6,3,4,"#5b6675",z+.1);
+   lpSphere(L,x+w*.82,baseY-h*.5,2.4,"#39424f",z+.2);break;
+  case "rotary-phone":lpBox(L,x,baseY-h*.55,w,h*.55,8,"#c1272d",z,"quilt");
+   lpSphere(L,x+w/2,baseY-h*.62,w*.3,"#8e1f30",z+.2,h*.24);
+   lpSphere(L,x+w/2,baseY-h*.3,w*.17,"#f2e3c2",z+.3);break;
+  case "luggage":lpBox(L,x+w*.12,baseY-h*.82,w*.76,h*.82,10,"#7a4a26",z,"wood");
+   lpBox(L,x+w*.12,baseY-h*.55,w*.76,5,4,"#c9a86a",z+.1);
+   lpBox(L,x+w*.38,baseY-h,w*.24,h*.2,4,"#4a2c16",z+.1);break;
+  case "cleaning-cart":lpBox(L,x,baseY-h*.7,w,h*.55,10,"#5b8a7a",z,"metal");
+   lpCyl(L,x+w*.78,baseY-h*.15,w*.09,h*.85,"#c9a86a",z+.1);
+   lpSphere(L,x+w*.2,baseY-3,5,"#241626",z+.2);lpSphere(L,x+w*.8,baseY-3,5,"#241626",z+.2);break;
+  case "cctv-camera":lpBox(L,x+w*.15,baseY-h*.72,w*.7,h*.4,8,"#39424f",z,"metal");
+   lpSphere(L,x+w*.85,baseY-h*.52,w*.13,"#3ee6c4",z+.2);
+   lpBox(L,x+w*.42,baseY-h*.32,w*.16,h*.32,4,"#5b6675",z);break;
+  case "neon-vacancy":case "neon-open":
+   lpBox(L,x,baseY-h,w,h,4,"#14060a",z);
+   ctx.save();ctx.shadowColor="#ff5470";ctx.shadowBlur=LP.det?14:0;
+   ctx.strokeStyle="#ff8fa3";ctx.lineWidth=2.4;
+   ctx.strokeRect(x+3,baseY-h+3,w-6,h-6);
+   ctx.fillStyle="#ffd7dc";ctx.font="900 "+Math.round(h*.34)+"px Georgia";
+   ctx.textAlign="center";
+   ctx.fillText(nm==="neon-open"?"OPEN":"VACANCY",x+w/2,baseY-h*.36);
+   ctx.restore();ctx.textAlign="left";break;
+  case "candle":lpCyl(L,x+w/2,baseY,w*.22,h*.62,"#f2e3c2",z);
+   lpCone(L,x+w/2,baseY-h*.58,w*.13,h*.34,"#ffc857",z+.2);break;
+  case "potion":lpSphere(L,x+w/2,baseY-h*.3,w*.3,"#3ee6c4",z,h*.34);
+   lpCyl(L,x+w/2,baseY-h*.55,w*.11,h*.3,"#2e7d6b",z+.1);break;
+  case "soul-jar-empty":case "soul-jar-full":
+   lpSphere(L,x+w/2,baseY-h*.34,w*.32,nm.indexOf("full")>=0?"#b388ff":"#8a9ab5",z,h*.38);
+   lpBox(L,x+w*.34,baseY-h*.82,w*.32,h*.14,4,"#8a6a3a",z+.1);
+   if(nm.indexOf("full")>=0){lpSphere(L,x+w*.44,baseY-h*.4,2.2,"#241626",z+.2);
+    lpSphere(L,x+w*.56,baseY-h*.4,2.2,"#241626",z+.2);}break;
+  case "cash":lpBox(L,x+w*.08,baseY-h*.5,w*.84,h*.42,8,"#2e7d4f",z,"panels");
+   lpSphere(L,x+w/2,baseY-h*.3,w*.14,"#e8f2d8",z+.2);break;
+  case "helltronic-computer":lpBox(L,x,baseY-h,w,h*.78,8,"#1c2438",z,"metal");
+   lpTexQuad(L,x+4,baseY-h+4,w-8,h*.62,z+.1,"stone","#0b3a34");
+   lpSphere(L,x+w/2,baseY-h*.52,w*.13,"#3ee6c4",z+.2);
+   lpBox(L,x+w*.3,baseY-h*.2,w*.4,h*.2,5,"#39424f",z+.1);break;
+  case "cobweb":lpCobweb(L,x,y,Math.min(w,h),z);break;
+  case "towel-stack":for(let i=0;i<3;i++)
+   lpBox(L,x+w*.1,baseY-h*(.32+i*.3),w*.8,h*.28,8,["#e8f2ff","#b56576","#6aa8d8"][i],z+i*.05,"quilt");break;
+  case "do-not-disturb":lpBox(L,x+w*.22,baseY-h,w*.56,h,4,"#c1272d",z,"panels");
+   lpSphere(L,x+w/2,baseY-h*.78,w*.1,"#f2e3c2",z+.2);break;
+  case "key":lpSphere(L,x+w/2,baseY-h*.78,w*.2,"#e8c15a",z);
+   lpBox(L,x+w/2-2,baseY-h*.62,4,h*.55,2,"#e8c15a",z);
+   lpBox(L,x+w/2,baseY-h*.24,w*.22,4,2,"#e8c15a",z);break;
+  case "vanity-mirror":lpBox(L,x,baseY-h,w,h,5,"#8a6a24",z,"wood");
+   lpTexQuad(L,x+4,baseY-h+4,w-8,h-8,z+.1,"metal","#b8d8e8");break;
+  case "tv-stand":lpTable(L,x,baseY,w,h*.42,z);
+   lpBox(L,x+w*.08,baseY-h,w*.84,h*.58,6,"#141824",z+.1,"metal");
+   lpTexQuad(L,x+w*.13,baseY-h+4,w*.74,h*.48,z+.2,"stone","#2c4a7a");break;
+  case "dresser":lpBox(L,x,baseY-h,w,h,12,"#5d3a20",z,"wood");
+   for(let i=0;i<3;i++)lpBox(L,x+w*.08,baseY-h+h*(.08+i*.3),w*.84,h*.24,4,"#6e4526",z+.1,"wood");break;
+  case "radiator":for(let i=0;i<5;i++)
+   lpBox(L,x+w*(.05+i*.19),baseY-h,w*.14,h,7,"#aeb8c4",z,"metal");break;
+  case "chandelier":lpBox(L,x+w/2-1.5,baseY-h,3,h*.4,2,"#3a2c1c",z);
+   lpSphere(L,x+w/2,baseY-h*.42,w*.3,"#c9a86a",z+.1,h*.16);
+   for(let i=0;i<5;i++)lpGlowDot(x+w*(.14+i*.18),baseY-h*.34,2.4,"rgba(255,190,110,.9)");break;
+  case "string-lights":lpStringLights(L,x,x+w,y+6,z,1);break;
+  case "ceiling-fan":lpBox(L,x+w/2-2,y,4,h*.4,2,"#39424f",z);
+   for(let i=0;i<3;i++){const a=i*2.1;
+    lpQuad(L,[x+w/2,y+h*.45],[x+w/2+Math.cos(a)*w*.48,y+h*.45+Math.sin(a)*h*.2],
+     [x+w/2+Math.cos(a)*w*.48,y+h*.45+Math.sin(a)*h*.2+5],[x+w/2,y+h*.45+5],"#7e8a99",z+.1);}
+   lpSphere(L,x+w/2,y+h*.48,5,"#5b6675",z+.2);break;
+  case "ac-unit":lpBox(L,x,y,w,h,8,"#d8dee8",z,"metal");
+   for(let i=0;i<3;i++)lpBox(L,x+4,y+h*(.3+i*.22),w-8,2.4,2,"#8a9ab5",z+.1);break;
+  case "monster-plant":lpPlant(L,x,baseY,w,h,z,true);break;
+  default:lpBox(L,x+w*.08,baseY-h*.8,w*.84,h*.8,10,"#6e4526",z,"wood");
+   lpBox(L,x+w*.08,baseY-h*.55,w*.84,5,4,"#c9a86a",z+.1);break;}
+ if(flip){ctx.save();ctx.translate(x+w,0);ctx.scale(-1,1);ctx.translate(-x,0);
+  lpRender(L);ctx.restore();}
+ else lpRender(L);
+ return true;}
+
+/* ---------- characters: low-poly mesh people/monsters ---------- */
+function lpCharCfg(name){
+ const c={skin:"#f2c49b",hair:"#3a2a1c",top:"#3a6ea8",bottom:"#2c3a5e",
+  eye:"#241626",kind:"human",acc:"",expr:"happy"};
+ const n=name,h=lpHash(n.length,n.charCodeAt(0)*7+n.charCodeAt(n.length-1));
+ const skins=["#f2c49b","#e8b08a","#c98a5e","#8a5a3a","#f4e8dc"];
+ const tops=["#c1272d","#2e7d6b","#e8a13a","#5b4a9e","#3a6ea8","#b56576","#7a4a26"];
+ c.skin=skins[Math.floor(h*skins.length)];c.top=tops[Math.floor(h*7)%tops.length];
+ if(n.indexOf("caretaker")===0)Object.assign(c,{skin:"#b9c4a8",hair:"#14101f",
+  top:"#1d2440",bottom:"#141824",eye:"#e30613",kind:"caretaker",
+  expr:n==="caretaker-terrified"?"scared":n==="caretaker-neutral"?"stern":"grin"});
+ else if(n.indexOf("ghost")>=0)Object.assign(c,{kind:"ghost",skin:"#f4f1de",top:"#e8e4f4"});
+ else if(n.indexOf("vampire")>=0)Object.assign(c,{kind:"vampire",skin:"#f4e8dc",
+  hair:"#14101f",top:"#c1272d",bottom:"#1c1426",eye:"#e30613",expr:"grin"});
+ else if(n.indexOf("werewolf")>=0)Object.assign(c,{kind:"werewolf",skin:"#7a8699",
+  hair:"#5b6675",top:"#4a3a5e",eye:"#ffc857",expr:"grin"});
+ else if(n.indexOf("franken")>=0)Object.assign(c,{kind:"franken",skin:"#8ab57a",
+  hair:"#241626",top:"#4a3423",expr:"stern"});
+ else if(n.indexOf("skeleton")>=0)Object.assign(c,{kind:"skeleton",skin:"#f2ecd8",
+  hair:"#f2ecd8",top:"#241626",eye:"#ff3b47"});
+ else if(n.indexOf("witch")>=0)Object.assign(c,{kind:"witch",skin:"#c9d8a8",
+  hair:"#5e2a6e",top:"#3d2462",expr:"grin"});
+ else if(n.indexOf("demon")>=0||n.indexOf("darknet")>=0)Object.assign(c,{kind:"demon",
+  skin:"#c94a5e",hair:"#241626",top:"#2c1426",eye:"#ffc857",expr:"grin"});
+ else if(n.indexOf("mummy")>=0)Object.assign(c,{kind:"mummy",skin:"#e8dcc0",
+  hair:"#d8c8a8",top:"#e8dcc0",expr:"stern"});
+ else if(n.indexOf("gargoyle")>=0)Object.assign(c,{kind:"gargoyle",skin:"#8a93a8",
+  hair:"#5b6675",top:"#39424f",eye:"#ffc857",expr:"stern"});
+ else if(n.indexOf("pumpkin")>=0)Object.assign(c,{kind:"pumpkin",skin:"#e87b2e",
+  hair:"#2e7d4f",top:"#3a2c1c",eye:"#ffc857",expr:"grin"});
+ else if(n.indexOf("zombie")>=0)Object.assign(c,{kind:"zombie",skin:"#9ab57a",
+  hair:"#3a4a2c",top:"#5e4a3a",expr:"scared"});
+ else if(n.indexOf("vent-spider")>=0||n.indexOf("spider")>=0)Object.assign(c,
+  {kind:"spider",skin:"#4a3a5e",hair:"#241626",top:"#2c1c3a",eye:"#ff3b47",expr:"grin"});
+ else if(n.indexOf("monster-")===0)Object.assign(c,{kind:"monster",
+  skin:["#8a5ec9","#57b57a","#e87b4a","#4a9ec9","#c94a8a"][Math.floor(h*5)],
+  top:["#3d2462","#2e5e4a","#7a2a3a","#2c3a5e"][Math.floor(h*4)%4],expr:h>.5?"grin":"happy"});
+ else if(n.indexOf("grandma")>=0)Object.assign(c,{acc:"bun",hair:"#d8d8d8",top:"#b56576"});
+ else if(n.indexOf("priest")>=0)Object.assign(c,{acc:"collar",top:"#241626",hair:"#d8d8d8"});
+ else if(n.indexOf("trucker")>=0)Object.assign(c,{acc:"cap",top:"#c94a2e"});
+ else if(n.indexOf("influencer")>=0||n.indexOf("streamer")>=0)Object.assign(c,{acc:"phone",top:"#e85e9e"});
+ else if(n.indexOf("podcaster")>=0)Object.assign(c,{acc:"phones",top:"#5b4a9e"});
+ else if(n.indexOf("sceptic")>=0||n.indexOf("detective")>=0||n.indexOf("inspector")>=0)
+  Object.assign(c,{acc:"glasses",top:"#4a4a5e",expr:"stern"});
+ else if(n.indexOf("kid")>=0)Object.assign(c,{acc:"cap",top:"#e8a13a"});
+ else if(n.indexOf("scared")>=0)c.expr="scared";
+ else if(n.indexOf("angry")>=0)c.expr="angry";
+ return c;}
+function lpCharacter(name,x,y,h,flip,squash,walkPh){
+ const c=lpCharCfg(name),L=[],s=h/140,sq=squash||0;
+ const dir=flip?-1:1;
+ const moving=walkPh!=null;
+ const swing=moving&&!(typeof REDUCED!=="undefined"&&REDUCED)?Math.sin(walkPh)*16*s:0;
+ const bob=moving?Math.abs(Math.sin(walkPh))*3*s:0;
+ ctx.save();ctx.translate(x,y-bob);ctx.scale(dir*(1+sq),1-sq);
+ const P=(lx,ly)=>[lx*s,ly*s];
+ /* cape / wings behind */
+ if(c.kind==="vampire"||c.kind==="caretaker"){
+  lpQuad(L,P(-24,-104),P(24,-104),P(32,-6),P(-32,-6),
+   c.kind==="vampire"?"#5e1220":"#2c1c4a",1,.03);}
+ if(c.kind==="demon"||c.kind==="gargoyle"){
+  for(const d of[-1,1]){
+   lpTri(L,P(d*14,-92),P(d*52,-118),P(d*44,-78),"#7a2a3a",1);
+   lpTri(L,P(d*14,-84),P(d*44,-78),P(d*38,-56),"#5e1f2c",1);}}
+ if(c.kind==="spider"){
+  for(const d of[-1,1])for(let i=0;i<3;i++){
+   lpTri(L,P(d*12,-58+i*12),P(d*(44+i*6),-78+i*20),P(d*(46+i*6),-70+i*20),"#2c1c3a",1);}}
+ if(c.kind==="ghost"){
+  lpPrism(L,0,-6*s,56*s,104*s,10*s,c.top,3);
+  for(let i=0;i<4;i++)lpSphere(L,(-21+i*14)*s,-8*s,8*s,c.top,3.1,7*s);}
+ else{
+  /* legs + shoes, walk swing */
+  for(const d of[-1,1]){
+   const sw=d*swing,lx=d*10*s+sw*.6;
+   lpBox(L,lx-8*s,-46*s+Math.abs(sw)*.24,16*s,42*s,7*s,c.bottom,2);
+   lpBox(L,lx-9*s+sw*.3,-8*s+Math.abs(sw)*.24,20*s,8*s,8*s,"#241a12",2.2);}
+  /* torso tapered mesh */
+  lpPrism(L,0,-42*s,54*s,58*s,11*s,c.top,3,c.kind==="mummy"?"quilt":null);
+  if(c.kind==="skeleton")for(let i=0;i<3;i++)
+   lpBox(L,-16*s,(-88+i*13)*s,32*s,4*s,3*s,"#f2ecd8",3.4);
+  if(c.acc==="collar")lpBox(L,-8*s,-100*s,16*s,9*s,3*s,"#ffffff",3.5);
+  if(c.kind==="caretaker"){lpBox(L,-3*s,-98*s,6*s,44*s,3*s,"#c9a86a",3.5);
+   lpSphere(L,0,-84*s,3.4*s,"#e8c15a",3.6);lpSphere(L,0,-70*s,3.4*s,"#e8c15a",3.6);}
+  /* arms */
+  for(const d of[-1,1]){
+   const sw=-d*swing*.8;
+   lpBox(L,d*30*s-7*s+sw*.4,-96*s,14*s,44*s,7*s,lpShade(c.top,.88),d<0?2.6:3.6);
+   lpSphere(L,d*30*s+sw*.4,-50*s,8*s,c.skin,d<0?2.7:3.7);}
+  if(c.kind==="caretaker"){ /* giant gold key in front hand */
+   lpSphere(L,34*s,-44*s,7*s,"#e8c15a",4.2);
+   lpBox(L,32*s,-44*s,4*s,26*s,3*s,"#e8c15a",4.2);
+   lpBox(L,34*s,-24*s,11*s,4*s,3*s,"#e8c15a",4.2);}
+  if(c.acc==="phone")lpBox(L,26*s,-78*s,13*s,22*s,3*s,"#141824",4.2,"metal");}
+ /* head: faceted sphere, big readable face */
+ const hy=-118*s,hr=27*s;
+ if(c.kind==="monster"&&lpHash(name.length,9)>.45){ /* one-eye blob */
+  lpSphere(L,0,-104*s,32*s,c.skin,5,34*s);
+  lpSphere(L,0,-112*s,13*s,"#ffffff",6);
+  lpSphere(L,2*s,-112*s,6.5*s,"#241626",6.2);
+  lpSphere(L,4*s,-115*s,2.2*s,"#ffffff",6.3);
+ }else{
+  lpSphere(L,0,hy,hr,c.skin,5,hr*1.04);
+  /* hair cap / ears / horns */
+  if(c.kind==="werewolf"||c.kind==="demon"||c.kind==="gargoyle"||c.kind==="vampire"||c.kind==="caretaker"){
+   for(const d of[-1,1])lpCone(L,d*20*s,hy-14*s,8*s,20*s,
+    c.kind==="werewolf"?c.hair:c.kind==="demon"||c.kind==="gargoyle"?"#e8dcc0":c.skin,4.6);}
+  if(c.kind!=="skeleton"&&c.kind!=="ghost"&&c.kind!=="pumpkin"&&c.kind!=="werewolf")
+   lpSphere(L,0,hy-11*s,hr*.94,c.hair,5.4,hr*.66);
+  if(c.acc==="bun")lpSphere(L,0,hy-30*s,11*s,c.hair,5.5);
+  if(c.kind==="pumpkin")lpCyl(L,0,hy-24*s,4*s,12*s,"#2e7d4f",5.6);
+  if(c.kind==="franken"){for(const d of[-1,1])
+   lpBox(L,d*28*s-3*s,hy-2*s,7*s,7*s,4*s,"#aeb8c4",5.5,"metal");
+   lpBox(L,-20*s,hy-24*s,40*s,9*s,5*s,"#241626",5.6);}
+  if(c.kind==="mummy")for(let i=0;i<3;i++)
+   lpBox(L,-24*s,(hy/s-18+i*15)*s,48*s,6*s,3*s,"#d8c8a8",5.7);
+  lpRender(L);L.length=0; /* head mesh down; face strokes over it */
+  /* eyes */
+  const eyeY=hy-2*s,ex=10.5*s;
+  if(c.expr==="scared"||c.kind==="skeleton"){
+   for(const d of[-1,1]){lpSphere(L,d*ex,eyeY,7*s,"#ffffff",6);
+    lpSphere(L,d*ex,eyeY,3.4*s,c.eye,6.2);}}
+  else for(const d of[-1,1]){lpSphere(L,d*ex,eyeY,6.4*s,"#ffffff",6);
+   lpSphere(L,d*ex+1.5*s,eyeY,3.2*s,c.eye,6.2);
+   lpSphere(L,d*ex+2.6*s,eyeY-1.6*s,1.3*s,"#ffffff",6.3);}
+  if(c.expr==="angry"||c.expr==="stern"||c.kind==="caretaker"){
+   ctx.strokeStyle="#241626";ctx.lineWidth=2.6*s;ctx.lineCap="round";
+   for(const d of[-1,1]){ctx.beginPath();
+    ctx.moveTo(d*17*s,eyeY-11*s);ctx.lineTo(d*4*s,eyeY-6*s);ctx.stroke();}}
+  if(c.acc==="glasses"){ctx.strokeStyle="#241626";ctx.lineWidth=2.2*s;
+   for(const d of[-1,1]){ctx.beginPath();ctx.arc(d*ex,eyeY,9*s,0,7);ctx.stroke();}
+   ctx.beginPath();ctx.moveTo(-2*s,eyeY);ctx.lineTo(2*s,eyeY);ctx.stroke();}
+  if(c.acc==="phones"){ctx.strokeStyle="#241626";ctx.lineWidth=4*s;
+   ctx.beginPath();ctx.arc(0,hy-4*s,28*s,Math.PI*1.05,Math.PI*1.95);ctx.stroke();
+   for(const d of[-1,1])lpSphere(L,d*27*s,hy,8*s,"#241626",5.8,11*s);}
+  /* nose / snout / cheeks */
+  if(c.kind==="werewolf"){lpBox(L,-11*s,hy+4*s,22*s,13*s,8*s,lpShade(c.skin,.85),5.8);
+   lpSphere(L,0,hy+7*s,4.6*s,"#241626",6.1);}
+  else lpSphere(L,0,hy+6*s,3.6*s,lpShade(c.skin,.9),5.9);
+  for(const d of[-1,1])lpSphere(L,d*18*s,hy+9*s,5*s,"#ff9ec4",5.8,3.4*s);
+  /* mouth + fangs */
+  ctx.strokeStyle="#5e2430";ctx.lineWidth=2.6*s;ctx.lineCap="round";ctx.beginPath();
+  if(c.expr==="scared")ctx.arc(0,hy+17*s,5.5*s,0,7);
+  else if(c.expr==="angry"){ctx.arc(0,hy+22*s,9*s,Math.PI*1.15,Math.PI*1.85);}
+  else ctx.arc(0,hy+11*s,10*s,Math.PI*.18,Math.PI*.82);
+  ctx.stroke();
+  if(c.kind==="vampire"||c.kind==="werewolf"||c.kind==="caretaker"||c.kind==="demon")
+   for(const d of[-1,1])lpTri(L,P(d*8-3,hy/s+16),P(d*8+3,hy/s+16),P(d*8,hy/s+25),"#ffffff",6.1);
+  /* hats */
+  if(c.kind==="caretaker"){lpCyl(L,0,hy-20*s,20*s,30*s,"#14101f",6.4);
+   lpSphere(L,0,hy-20*s,27*s,"#1d1830",6.3,6*s);
+   lpBox(L,-20*s,hy-27*s,40*s,7*s,4*s,"#7a2a9e",6.5);
+   lpSphere(L,0,hy-38*s,5*s,"#e8c15a",6.6);}
+  else if(c.kind==="witch"){lpCone(L,0,hy-16*s,24*s,44*s,"#241626",6.4);
+   lpSphere(L,0,hy-16*s,29*s,"#2c1c3a",6.3,6*s);}
+  else if(c.acc==="cap"){lpSphere(L,0,hy-13*s,26*s,c.top,6.3,15*s);
+   lpBox(L,-4*s,hy-17*s,32*s,5*s,6*s,lpShade(c.top,.8),6.4);}}
+ lpRender(L);
+ ctx.restore();
+ return true;}
+function lpBubble(name,x,y,h){
+ const L=[];
+ lpSphere(L,x,y-h*.62,h*.34,"#fffdf4",5,h*.3);
+ lpSphere(L,x-h*.22,y-h*.2,h*.1,"#fffdf4",5);
+ lpSphere(L,x-h*.34,y-h*.06,h*.06,"#fffdf4",5);
+ lpRender(L);
+ const glyph=name.indexOf("heart")>=0?"❤️":name.indexOf("fear")>=0?"😱"
+  :name.indexOf("sleep")>=0?"💤":name.indexOf("question")>=0?"❓"
+  :name.indexOf("anger")>=0?"💢":name.indexOf("sweat")>=0?"💨"
+  :name.indexOf("soul")>=0?"👻":"❗";
+ ctx.font=Math.round(h*.42)+"px system-ui";ctx.textAlign="center";
+ ctx.fillText(glyph,x,y-h*.48);ctx.textAlign="left";
+ return true;}
+
+/* ---------- room shell: mesh dollhouse room, all kinds ---------- */
+function lpRoomPalette(kind,night){
+ const P={wall:night?"#4a2c74":"#5d3790",wall2:night?"#3a2160":"#4a2c74",
+  wains:"#f2e3c2",trim:"#5d3a20",floorA:"#e9e4d2",floorB:"#46598a",rug:"#a3132e"};
+ if(["coffin","wailing","crawl","lair","trap","worship","seance","temple","decoy","security"].includes(kind)){
+  P.wall="#33204e";P.wall2="#261740";P.floorB="#2c3a5e";P.rug="#6e1428";}
+ if(kind==="morgue"||kind==="freezer"){P.wall="#33456e";P.wall2="#26355c";
+  P.wains="#c8d4e4";P.floorB="#3a5a7a";P.rug="#2c4a6e";}
+ if(kind==="dollhouse"){P.wall="#8a4a6e";P.wall2="#743a5c";P.rug="#c94a7a";}
+ if(kind==="crawl"){P.wall="#1c1c2c";P.wall2="#141422";P.wains="#3a3a4a";P.floorB="#23233a";}
+ if(kind==="lair"){P.wall="#6e6e7e";P.wall2="#565664";P.wains="#d8d8e0";P.floorB="#4a4a5e";}
+ if(kind==="kitchen"||kind==="table"){P.wall="#6e3a4a";P.wall2="#5a2c3c";}
+ if(kind==="storage"||kind==="shaft"){P.wall="#4a3a2c";P.wall2="#3a2c20";P.wains="#8a7a5e";}
+ if(kind==="shop"){P.wall="#2c5e5a";P.wall2="#214a46";P.rug="#c9971f";}
+ if(kind==="boarded"){P.wall="#2a2138";P.wall2="#1e1830";P.wains="#4a4038";
+  P.floorA="#5a5a66";P.floorB="#2c3550";P.rug="#3a2c3a";}
+ if(kind==="lobby"||kind==="relax"||kind==="dining"){P.wall=night?"#55337e":"#6d439c";}
+ return P;}
+function lpRoomShell(q,kind){
+ kind=kind||"guest";
+ const x0=q.x+3,x1=q.x+q.w-3,top=q.y+3,bot=q.y+q.h-3,W=x1-x0,H=bot-top;
+ const night=typeof S!=="undefined"&&S&&S.phase==="night";
+ const boarded=kind==="boarded",P=lpRoomPalette(kind,night);
+ LP.det=(typeof perfLite!=="undefined"&&perfLite>=2)?0:1;
+ const sc=H/172,floorY=top+88*sc,L=[];
+ const span=Math.max(1,Math.round(q.w/190));
+ const seed=Math.abs(Math.round(q.x/190)*7+Math.round(q.y/190)*3);
+ ctx.save();ctx.beginPath();ctx.rect(x0,top,W,H);ctx.clip();
+ /* back wall: faceted striped wallpaper mesh */
+ lpTexQuad(L,x0,top,W,floorY-top,0,"stripes",P.wall);
+ /* shallow side walls (dollhouse depth, still front-facing) */
+ const dep=Math.min(26,W*.07);
+ lpQuad(L,[x0,top],[x0+dep,top+10*sc],[x0+dep,floorY],[x0,floorY],lpShade(P.wall2,.8),.4,.03);
+ lpQuad(L,[x1-dep,top+10*sc],[x1,top],[x1,floorY],[x1-dep,floorY],lpShade(P.wall2,.68),.4,.03);
+ /* ceiling beam + trim */
+ lpBox(L,x0,top,W,11*sc,10,P.trim,.6,"wood");
+ /* cream wainscot panels + gold rail */
+ lpTexQuad(L,x0,top+60*sc,W,floorY-(top+60*sc),.5,"panels",P.wains);
+ lpBox(L,x0,top+58*sc,W,4,6,"#c9a86a",.7);
+ lpBox(L,x0,floorY-4,W,4,6,"#8e1f30",.7);
+ /* checker floor: perspective facet quads, aligned columns */
+ const rows=4,rowW=[.34,.27,.22,.17];let ry=floorY;
+ for(let r=0;r<rows;r++){const rh=(bot-floorY)*rowW[r];
+  const cw=30+r*7,off=(r%2)*cw/2;
+  for(let cx=x0-off,i=0;cx<x1;cx+=cw,i++){
+   const a=Math.max(x0,cx),b=Math.min(x1,cx+cw);
+   if(b<=a)continue;
+   lpQuad(L,[a,ry],[b,ry],[b,ry+rh+.5],[a,ry+rh+.5],
+    (i+r)%2?P.floorB:P.floorA,.3+r*.1,.04);}
+  ry+=rh;}
+ /* ---- dressing + furniture per kind (mesh, back-to-front) ---- */
+ const F=[]; /* furniture faces, z by base depth */
+ const dark=["coffin","wailing","dollhouse","crawl","lair","trap","worship",
+  "seance","temple","decoy","security"].includes(kind);
+ const rugW=Math.min(W*.52,230);
+ if(!boarded&&kind!=="morgue"&&kind!=="freezer"&&kind!=="shaft")
+  lpRug(F,x0+(W-rugW)/2+((seed%3)-1)*6,bot-10*sc,rugW,26*sc,2,P.rug);
+ const winX=x0+Math.min(66,W*.3);
+ if(boarded){
+  lpCobweb(F,x0+8,top+14,42,3);
+  for(const by of[53,89,125])lpBox(F,x0+11,top+by*sc,W-22,16*sc,8,"#7a5a3a",5,"wood");
+ }else if(kind==="lobby"||kind==="relax"){
+  lpWindow(F,x0+292,top+12,104,80,1.2,true,true);
+  lpPicture(F,x0+250,top+18,40,50,1.2,true);
+  lpClock(F,x0+420,top+18,40,50,1.2,false);
+  lpShelf(F,x0+452,top+70,96,40,1.2,"jars");
+  lpKeyRack(F,x0+742,top+34,48,60,1.2);
+ }else if(kind==="dining"){
+  lpWindow(F,winX,top+14,52,60,1.2,night,false);
+  lpPicture(F,x0+W-120,top+18,36,46,1.2,true);
+  for(const cx of[x0+80,x0+Math.min(W-80,280)]){
+   const tmp=[];lpSpriteInto(tmp,"chandelier",cx-28,top,56,52);
+   for(const f of tmp)F.push(f);}
+ }else if(dark){
+  lpWindow(F,winX,top+14,46,54,1.2,true,false);
+  lpPicture(F,x0+120,top+18,30,38,1.2,true);
+  lpShelf(F,x0+Math.min(104,W-80),top+60,64,30,1.2,"jars");
+  /* neon strip */
+  lpBox(F,x0+8,top+13,W-16,2.6,2,"#ff5470",1.3);
+  lpBox(F,x0+8,top+18,W-16,1.8,2,"#3ee6c4",1.3);
+  if(kind==="seance"||kind==="worship"||kind==="temple"){
+   lpTable(F,x0+W*.22,bot-34*sc,W*.4,44*sc,4,"#3a2c4a");
+   lpSphere(F,x0+W/2,bot-86*sc,14,"#b388ff",4.4);
+   for(const d of[-1,1]){const tmp=[];
+    lpSpriteInto(tmp,"candle",x0+W/2+d*W*.24-9,bot-64*sc,18,30);
+    for(const f of tmp)F.push(f);}}
+  else if(kind==="crawl"){
+   lpCobweb(F,x0+8,top+14,54,3);lpCobweb(F,x1-60,top+14,48,3);
+   for(let i=0;i<3;i++)lpSphere(F,x0+34+i*36,bot-26*sc,13,"#d8e4d0",4,15);}
+  else if(kind==="dollhouse"){
+   lpBox(F,x0+22,bot-96*sc,64,72*sc,10,"#f6a5bb",4,"panels");
+   lpCone(F,x0+54,bot-96*sc,40,26*sc,"#c9184a",4.2);
+   lpWindow(F,x0+38,bot-88*sc,32,36,4.3,false,false);}
+  else if(kind==="lair"){
+   lpBox(F,x0+16,bot-92*sc,58,68*sc,12,"#8a93a8",4,"metal");
+   lpSphere(F,x0+45,bot-70*sc,12,"#3ee6c4",4.4);
+   lpBox(F,x0+W-96,bot-80*sc,44,56*sc,10,"#565664",4,"metal");}
+  else if(kind==="security"){
+   for(let i=0;i<3;i++){lpBox(F,x0+18+i*52,top+22,44,34,5,"#141824",1.4,"metal");
+    lpTexQuad(F,x0+22+i*52,top+26,36,26,1.5,"stone","#0b3a34");}
+   lpDesk(F,x0+W*.24,bot-30*sc,W*.44,40*sc,4);}
+  else{ /* coffin/wailing/trap/decoy: dresser + computer + chair */
+   lpBox(F,x0+86,bot-78*sc,52,48*sc,12,"#5d3a20",4,"wood");
+   const tmp=[];lpSpriteInto(tmp,"helltronic-computer",x0+96,bot-122*sc,34,34);
+   for(const f of tmp)F.push(f);
+   lpChair(F,x0+92,bot-34*sc,36,48*sc,5,"#2c3a5e");
+   lpPlant(F,x0+Math.min(112,W-52),bot-16*sc,30,42*sc,5,true);}
+ }else if(kind==="morgue"||kind==="freezer"){
+  lpShelf(F,x0+58,top+58,74,32,1.2,"jars");
+  lpCobweb(F,x0+8,top+14,40,3);
+  lpWindow(F,x0+Math.min(120,W-60),top+14,40,48,1.2,true,false);
+  /* steel slab mesh */
+  lpBox(F,x0+18,bot-58*sc,Math.min(110,W*.5),14,14,"#aeb8c4",4,"metal");
+  lpBox(F,x0+26,bot-44*sc,10,32*sc,8,"#7e8a99",3.8,"metal");
+  lpBox(F,x0+Math.min(100,W*.5),bot-44*sc,10,32*sc,8,"#7e8a99",3.8,"metal");
+  lpBox(F,x0+34,bot-70*sc,Math.min(58,W*.3),12,10,"#c8d4e4",4.2,"quilt");
+  for(let i=0;i<5;i++)lpBox(F,x0+10+i*11,bot-84*sc,7,30*sc,6,"#aeb8c4",3.6,"metal");
+ }else if(kind==="table"||kind==="kitchen"){
+  lpWindow(F,winX,top+14,46,54,1.2,night,false);
+  lpPicture(F,x0+Math.min(150,W-50),top+18,30,38,1.2,true);
+  lpShelf(F,x0+Math.min(118,W-86),top+64,74,34,1.2,"jars");
+  lpPlant(F,x0+8,bot-16*sc,32,44*sc,5,false);
+  /* chopping block mesh (claim dressing draws over) */
+  lpBox(F,x0+W*.3,bot-62*sc,W*.34,16,14,"#8a6a4a",4,"wood");
+  lpBox(F,x0+W*.34,bot-46*sc,10,34*sc,8,"#5d4030",3.8,"wood");
+  lpBox(F,x0+W*.58,bot-46*sc,10,34*sc,8,"#5d4030",3.8,"wood");
+ }else if(kind==="storage"||kind==="shop"||kind==="shaft"){
+  lpCobweb(F,x0+8,top+14,40,3);
+  if(kind==="shaft"){
+   lpTexQuad(F,x0+W*.3,top+16,W*.4,H*.72,1.2,"metal","#39424f");
+   lpBox(F,x0+W*.44,top+30,W*.12,H*.5,6,"#232a3d",1.4,"metal");
+   lpSphere(F,x0+W/2,top+34,10,"#e8c15a",1.6);
+   for(let i=0;i<4;i++)lpBox(F,x0+W*.34,top+52+i*30,W*.32,3,3,"#7e8a99",1.5);}
+  else{
+   lpShelf(F,x0+14,bot-24*sc,Math.min(120,W*.55),86*sc,3.6,kind==="shop"?"jars":"books");
+   lpBox(F,x0+W-96,bot-58*sc,52,46*sc,12,"#a67c52",4.4,"wood");
+   lpBox(F,x0+W-84,bot-96*sc,40,38*sc,10,"#b98a5e",4.2,"wood");
+   if(kind==="shop"){const tmp=[];
+    lpSpriteInto(tmp,"neon-open",x0+W-104,top+16,76,34);
+    for(const f of tmp)F.push(f);}}
+ }else{ /* guest / luxury / bunk / default */
+  lpWindow(F,winX,top+14,46,54,1.2,night,false);
+  lpPicture(F,x0+18,top+18,28,36,1.2,true);
+  if(W>150)lpPicture(F,x0+Math.min(120,W-76),top+18,28,36,1.2,true);
+  const tmp=[];lpSpriteInto(tmp,"ac-unit",x0+Math.min(116,W-86),top+6,40,24);
+  for(const f of tmp)F.push(f);
+  const tmp2=[];lpSpriteInto(tmp2,"ceiling-fan",x0+W*.36,top,44,30);
+  for(const f of tmp2)F.push(f);
+  if(span>=2){ /* second segment: armchair + TV module, discrete */
+   lpSofa(F,x0+190+16,bot-40*sc,64,56*sc,4.4,"#8e2a4a",true);
+   const tmp3=[];lpSpriteInto(tmp3,"tv-stand",x0+190+92,bot-78*sc,62,52);
+   for(const f of tmp3)F.push(f);}
+  const tmp4=[];lpSpriteInto(tmp4,"luggage",x0+Math.min(116,W-86),bot-50*sc,28,34);
+  for(const f of tmp4)F.push(f);
+ }
+ lpRender(L);lpRender(F);
+ if(!boarded&&(kind==="lobby"||kind==="relax"||kind==="guest"||kind==="luxury"||kind==="bunk"||dark===false))
+  lpStringLights(L,x0+14,x1-14,top+16*sc,6,seed);
+ if(boarded){ctx.fillStyle="rgba(8,10,22,.4)";ctx.fillRect(x0,top,W,H);}
+ ctx.restore();
+ ctx.strokeStyle="#c0273d";ctx.lineWidth=3;ctx.strokeRect(x0+1.5,top+1.5,W-3,H-3);
+ ctx.strokeStyle="rgba(244,197,66,.85)";ctx.lineWidth=1.2;
+ ctx.strokeRect(x0+4,top+4,W-8,H-8);
+ return 2;}
+/* run lpSprite builders into a face list instead of the canvas:
+   temporarily swap ctx with a recorder for shadow/glow/text */
+function lpSpriteInto(L,name,x,y,w,h){
+ const real=ctx,faces=[];
+ /* builders push into their own list via lpSprite; capture by
+    monkey-see: re-dispatch minimal names used by rooms */
+ const baseY=y+h,z=10,nm=name.replace(/^(furniture|prop)-/,"");
+ switch(nm){
+  case "chandelier":lpBox(L,x+w/2-1.5,y,3,h*.4,2,"#3a2c1c",z);
+   lpSphere(L,x+w/2,y+h*.58,w*.3,"#c9a86a",z+.1,h*.16);break;
+  case "candle":lpCyl(L,x+w/2,baseY,w*.22,h*.62,"#f2e3c2",z);
+   lpCone(L,x+w/2,baseY-h*.58,w*.13,h*.34,"#ffc857",z+.2);break;
+  case "helltronic-computer":lpBox(L,x,y,w,h*.78,8,"#1c2438",z,"metal");
+   lpTexQuad(L,x+4,y+4,w-8,h*.62,z+.1,"stone","#0b3a34");
+   lpSphere(L,x+w/2,y+h*.48,w*.13,"#3ee6c4",z+.2);break;
+  case "ac-unit":lpBox(L,x,y,w,h,8,"#d8dee8",z,"metal");
+   for(let i=0;i<3;i++)lpBox(L,x+4,y+h*(.3+i*.22),w-8,2.4,2,"#8a9ab5",z+.1);break;
+  case "ceiling-fan":lpBox(L,x+w/2-2,y,4,h*.4,2,"#39424f",z);
+   for(let i=0;i<3;i++){const a=i*2.1;
+    lpQuad(L,[x+w/2,y+h*.45],[x+w/2+Math.cos(a)*w*.48,y+h*.45+Math.sin(a)*h*.2],
+     [x+w/2+Math.cos(a)*w*.48,y+h*.45+Math.sin(a)*h*.2+5],[x+w/2,y+h*.45+5],"#7e8a99",z+.1);}
+   lpSphere(L,x+w/2,y+h*.48,5,"#5b6675",z+.2);break;
+  case "tv-stand":lpTable(L,x,baseY,w,h*.42,z);
+   lpBox(L,x+w*.08,y,w*.84,h*.58,6,"#141824",z+.1,"metal");
+   lpTexQuad(L,x+w*.13,y+4,w*.74,h*.48,z+.2,"stone","#2c4a7a");break;
+  case "luggage":lpBox(L,x+w*.12,baseY-h*.82,w*.76,h*.82,10,"#7a4a26",z,"wood");
+   lpBox(L,x+w*.12,baseY-h*.55,w*.76,5,4,"#c9a86a",z+.1);
+   lpBox(L,x+w*.38,y,w*.24,h*.2,4,"#4a2c16",z+.1);break;
+  case "neon-open":lpBox(L,x,y,w,h,4,"#14060a",z);
+   lpBox(L,x+3,y+3,w-6,2.4,2,"#ff8fa3",z+.1);
+   lpBox(L,x+3,baseY-5,w-6,2.4,2,"#ff8fa3",z+.1);break;
+  default:lpBox(L,x,baseY-h*.8,w,h*.8,8,"#6e4526",z,"wood");break;}
+ return L;}
+/* ==LOWPOLY-A-END== */
+
 let picShellSeen={seq:-1,set:null};
 function picRoomShell(q,kind){
  const key=q.x+"|"+q.y+"|"+q.w+"|"+q.h;
  if(picShellSeen.seq!==drawSeq){picShellSeen.seq=drawSeq;picShellSeen.set=new Set();}
  if(picShellSeen.set.has(key))return 1;
  picShellSeen.set.add(key);
- {return frontRoomShell(q,kind);} /* front-facing, facing Jay */
+ {return lpRoomShell(q,kind);} /* v8 low-poly dollhouse, facing Jay */
  /* shell still decoding/failed: flat cosy placeholder, never procedural old-2D shell */
  ctx.fillStyle="#3d2462";ctx.fillRect(q.x+3,q.y+3,q.w-6,q.h-6);
  ctx.fillStyle="#2e1a4c";ctx.fillRect(q.x+3,q.y+q.h-42,q.w-6,39);return 1;
@@ -1338,29 +2113,9 @@ function jayDraw(name,x,y,h,flip,squash,walkPh){
  try{return jayDrawInner(name,x,y,h,flip,squash,walkPh);}
  finally{ctx.imageSmoothingEnabled=_sm;}}
 function jayDrawInner(name,x,y,h,flip,squash,walkPh){
- if(name.indexOf("prop-")===0)return jay71Sprite(name,x-h*.62,y-h,h*1.24,h,flip)||true; /* v7.1 prop or nothing, never procedural prop */
- if(name.indexOf("emote-")===0||name.indexOf("icon-")===0)return pictureDraw(name,x,y,h,flip,squash,walkPh); /* UI glyph bubble only */
- const i=JAY_IDX[name];if(i==null)return true;
- if(!V6_READY){v6Load();return true;} /* v6 atlas loading: draw nothing rather than procedural chibi/person */
- const v6=true;
- const sq=squash||0,w=h*(1+sq),hh=h*(1-sq);
- /* Jay v6 compact walk cycle: 8 frames, phase from the entity's
-    own walkPh (distance-based, so feet don't skate). Standing
-    still (walkPh null) shows the smooth static sprite. */
- if(v6&&walkPh!=null&&i<37&&V6W_READY&&!REDUCED){
-  const fr=((Math.floor(walkPh/(Math.PI*2)*8)%8)+8)%8;
-  ctx.drawImage(V6W_IMG,fr*160,i*160,160,160,
-   flip?x+w/2:x-w/2,y-h*.95*(1-sq),flip?-w:w,hh);
-  return true;}
- const IMG=V6_IMG,SMALL=V6_SMALL,TINY=V6_TINY; /* v6 atlas only; older JAY atlas unreachable */
- const destPx=h*DRAW_SCALE;
- if(destPx<=72&&TINY){const sx=(i%10)*64,sy=Math.floor(i/10)*64;
-  ctx.drawImage(TINY,sx,sy,64,64,flip?x+w/2:x-w/2,y-h*.95*(1-sq),flip?-w:w,hh);}
- else if(destPx<=150&&SMALL){const sx=(i%10)*128,sy=Math.floor(i/10)*128;
-  ctx.drawImage(SMALL,sx,sy,128,128,flip?x+w/2:x-w/2,y-h*.95*(1-sq),flip?-w:w,hh);}
- else{const sx=(i%10)*256,sy=Math.floor(i/10)*256;
-  ctx.drawImage(IMG,sx,sy,256,256,flip?x+w/2:x-w/2,y-h*.95*(1-sq),flip?-w:w,hh);}
- return true;}
+ if(name.indexOf("prop-")===0)return lpSprite(name,x-h*.62,y-h,h*1.24,h,flip);
+ if(name.indexOf("emote-")===0||name.indexOf("icon-")===0)return lpBubble(name,x,y,h);
+ return lpCharacter(name,x,y,h,flip,squash,walkPh);}
 function jaySprHtml(name,px){const i=JAY_IDX[name];if(i==null)return "";
  const col=i%10,row=Math.floor(i/10);
  return '<span class="jaySpr'+(v6On()?" jaySprV6":"")+'" aria-hidden="true" style="width:'+px+'px;height:'+px+
@@ -5339,13 +6094,7 @@ function drawMainFloor(){
  drawVentGrille(402,362,0);drawVentGrille(1072,362,0);drawVentGrille(1436,392,0);
  {const d=TOWER.door;
   ctx.fillStyle="#1d2438";ctx.fillRect(d.x,340,d.w,178);
-  if(!hybridEnvDraw("motel-exterior",d.x,340,d.w,178,1)){
-   const ext=jay71Img("rooms/motel-exterior");
-   if(ext){ctx.save();ctx.beginPath();ctx.rect(d.x,340,d.w,178);ctx.clip();
-    const esc=Math.max(d.w/1024,178/683);
-    ctx.drawImage(ext,d.x+d.w/2-1024*esc*.46,340+178-683*esc,1024*esc,683*esc);
-    ctx.restore();}
-   else roomDepthBack({x:d.x,y:340,w:d.w,h:178},false,false,false,"shaft");}
+  roomDepthBack({x:d.x,y:340,w:d.w,h:178},false,false,false,"shaft"); /* v8 mesh entrance */
   ctx.fillStyle="#2c3449";rr(d.x-6,330,d.w+12,20,8);ctx.fill();
   ctx.fillStyle="#ffd9de";ctx.font="900 13px Georgia";ctx.textAlign="center";
   roomNameText("HELL MOTEL",d.cx,344);
