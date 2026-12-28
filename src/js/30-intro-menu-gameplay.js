@@ -381,7 +381,6 @@ function closeComputer(){
 let worldIconsSig="",bodyIconsOpen=false,tvIconsOpen=false;
 let tvDemonNextMs=0,tvDemonUntilMs=0,tvDemonX=.5;
 let roomMenuTab="root",roomBuildTab="fix",roomBuildSize=1,swapFromId=null,firePlaceMode=false,roomDrag=null,fireDrag=null,placeHold=null,roomMenuCollapsed=false,roomMenuDown=false,roomMenuT=0,roomMenuSig="",roomSwapListOpen=false,lastBubbleLevel="",panelHoldTimer=null,suppressTap=false,lastRoomTap=null;
-let stageCssW=0,stageCssH=0;
 let essMult=1,grantedIncluded=[],guestSeq=1,grantedWorship=false,migratedPurple=null,migratedRemovedRooms=null,migratedVenomSpider=null,migratedSpiderRoom=null;
 let lastSavedSlot=activeSlot,lastSavedAt=null;
 let lastWrittenRaw={},writeSeq={},idbCache={},idbLoaded=false;

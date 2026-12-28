@@ -574,6 +574,10 @@ function barBottom(){const now=performance.now();
    still fits the whole building (camMinZoom unchanged). Stage
    size, not window size: the canvas is shorter than the window,
    which is why the old formula landed ~5 rooms wide. */
+/* stageCssW/H declared here, before first use: camZoom init below calls
+   dioramaZoom() at load, and a later `let` (30 chunk) is in TDZ then —
+   typeof does not guard TDZ, it threw and killed the start screen. */
+let stageCssW=0,stageCssH=0;
 function dioramaZoom(viewWTarget){const W=(typeof stageCssW!=="undefined"&&stageCssW)||window.innerWidth||360,
   H=(typeof stageCssH!=="undefined"&&stageCssH)||window.innerHeight||640;
  return H>W?clamp(560*W/(H*(viewWTarget||440)),.8,1.7):1.05;}
