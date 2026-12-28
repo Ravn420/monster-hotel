@@ -473,6 +473,47 @@ function frontRoomShell(q,kind){
    (asset chunk kept for menus/gallery; see PR notes).
    ============================================================ */
 const LP={det:1};
+/* ---- a4: pre-rendered low-poly mesh sprite atlas ----
+   Offline pipeline tools/prerender/build_atlas.py renders meshes
+   (vertices/faces/materials, painted textures, lighting, soft
+   shadows) to WebP atlases embedded in 05-prerender-atlas.js.
+   In-game draw is drawImage; a3 canvas mesh renderer below stays
+   as fallback until/if atlas decode fails. Never v7.1 art. */
+const LP_ATLAS_IMGS=[];let LP_ATLAS_READY=false,LP_ATLAS_TRIED=false;
+function lpAtlasInit(){
+ if(LP_ATLAS_TRIED)return;LP_ATLAS_TRIED=true;
+ try{
+  if(typeof LP_ATLAS_SRC==="undefined"||typeof Image==="undefined")return;
+  let left=LP_ATLAS_SRC.length;
+  LP_ATLAS_SRC.forEach((src,i)=>{const im=new Image();
+   im.onload=()=>{LP_ATLAS_IMGS[i]=im;if(--left<=0)LP_ATLAS_READY=true;};
+   im.onerror=()=>{if(--left<=0&&LP_ATLAS_IMGS.some(Boolean))LP_ATLAS_READY=true;};
+   im.src=src;});
+ }catch(e){}}
+function lpAtlasDraw(key,x,y,w,h,flip){
+ if(!LP_ATLAS_READY)return false;
+ const m=(typeof LP_ATLAS_META!=="undefined")&&LP_ATLAS_META[key];
+ if(!m)return false;
+ const im=LP_ATLAS_IMGS[m[0]];if(!im)return false;
+ const sx=w/m[5],sy=h/m[6],pad=m[7];
+ ctx.save();
+ if(flip){ctx.translate(x+w,0);ctx.scale(-1,1);ctx.translate(-x,0);}
+ ctx.drawImage(im,m[1],m[2],m[3],m[4],
+  x-pad*sx,y-pad*sy,w+2*pad*sx,h+2*pad*sy);
+ ctx.restore();return true;}
+/* draw only the left cropW units of a wide overlay (relax/dining) */
+function lpAtlasDrawCrop(key,x,y,cropW,h){
+ if(!LP_ATLAS_READY)return false;
+ const m=(typeof LP_ATLAS_META!=="undefined")&&LP_ATLAS_META[key];
+ if(!m)return false;
+ const im=LP_ATLAS_IMGS[m[0]];if(!im)return false;
+ const unitPx=m[3]/(m[5]+2*m[7]),sy=h/m[6];
+ const srcW=Math.min(m[3],(cropW+2*m[7])*unitPx);
+ ctx.drawImage(im,m[1],m[2],srcW,m[4],
+  x-m[7],y-m[7]*sy,cropW+2*m[7],h+2*m[7]*sy);
+ return true;}
+lpAtlasInit();
+
 function lpShade(hex,f){
  if(!hex||hex[0]!=="#")return hex;
  let n=parseInt(hex.slice(1),16);
@@ -793,7 +834,9 @@ function lpCobweb(L,x,y,s,z){
 
 /* ---------- sprite-name dispatch: old names, new meshes ---------- */
 function lpSprite(name,x,y,w,h,flip){
- const L=[],baseY=y+h,z=10,nm=name.replace(/^(furniture|prop)-/,"");
+ const nm0=name.replace(/^(furniture|prop)-/,"");
+ if(lpAtlasDraw("furn:"+nm0,x,y,w,h,flip))return true;
+ const L=[],baseY=y+h,z=10,nm=nm0;
  const night=typeof S!=="undefined"&&S&&S.phase==="night";
  lpShadow(x+w/2,baseY,Math.min(w,90));
  switch(nm){
@@ -1106,6 +1149,19 @@ function lpCharacterDraw(name,x,y,h,flip,squash,walkPh){
 const lpCharCache=new Map();
 function lpCanBake(){try{return typeof document!=="undefined"&&!!document.createElement;}catch(e){return false;}}
 function lpCharacter(name,x,y,h,flip,squash,walkPh){
+ if(LP_ATLAS_READY){
+  const moving=walkPh!=null;
+  const frame=moving?Math.floor((((walkPh%(Math.PI*2))+Math.PI*2)%(Math.PI*2))/(Math.PI*2)*4)%4:-1;
+  let key="char:"+name+":"+frame;
+  if(!LP_ATLAS_META[key])key="char:"+(name.indexOf("monster")===0||name.indexOf("boss-darknet")===0
+   ?"monster-generic-happy":"guest-generic-happy")+":"+frame;
+  const w=h*96/140,sq=squash||0;
+  const bob=moving&&!(typeof REDUCED!=="undefined"&&REDUCED)
+   ?Math.abs(Math.sin(walkPh))*3*(h/140):0;
+  ctx.save();ctx.translate(x,y-bob);ctx.scale(1+sq,1-sq);ctx.translate(-x,-(y-bob));
+  const ok=lpAtlasDraw(key,x-w/2,y-bob-h,w,h,flip);
+  ctx.restore();
+  if(ok)return true;}
  if(!lpCanBake())return lpCharacterDraw(name,x,y,h,flip,squash,walkPh);
  const moving=walkPh!=null,det=(typeof perfLite!=="undefined"&&perfLite>=2)?0:1;
  const frame=moving?Math.floor((((walkPh%(Math.PI*2))+Math.PI*2)%(Math.PI*2))/(Math.PI*2)*8)%8:-1;
@@ -1399,8 +1455,45 @@ function lpRoomShellDraw(q,kind){
    at 2x supersample, then drawImage (scene-cache refreshes and
    camera moves stop re-filling thousands of facets) */
 const lpBakeCache=new Map();
+function lpRoomShellAtlas(q,kind){
+ if(!LP_ATLAS_READY)return false;
+ const night=typeof S!=="undefined"&&S&&S.phase==="night";
+ const darkKinds=["coffin","wailing","trap","decoy"];
+ let pal,room;
+ if(kind==="lobby"||kind==="relax"){pal="lobby";room="lobby";}
+ else if(kind==="dining"){pal="lobby";room="dining";}
+ else if(kind==="boarded"){pal="boarded";room="boarded";}
+ else if(kind==="morgue"||kind==="freezer"){pal="morgue";room="morgue";}
+ else if(kind==="table"||kind==="kitchen"){pal="kitchen";room="kitchen";}
+ else if(kind==="storage"){pal="storage";room="storage";}
+ else if(kind==="shaft"){pal="storage";room="shaft";}
+ else if(kind==="shop"){pal="shop";room="shop";}
+ else if(kind==="seance"||kind==="worship"||kind==="temple"){pal="dark";room="seance";}
+ else if(kind==="crawl"){pal="crawl";room="crawl";}
+ else if(kind==="dollhouse"){pal="dollhouse";room="dollhouse";}
+ else if(kind==="lair"){pal="lair";room="lair";}
+ else if(kind==="security"){pal="dark";room="security";}
+ else if(darkKinds.includes(kind)){pal="dark";room="dark";}
+ else{pal=night?"guest-night":"guest-day";room=pal;}
+ ctx.save();ctx.beginPath();ctx.rect(q.x,q.y,q.w,q.h);ctx.clip();
+ let drew=false;
+ for(let tx=q.x;tx<q.x+q.w;tx+=190){
+  if(lpAtlasDrawCrop("shell:"+pal,tx,q.y,Math.min(190,q.x+q.w-tx),q.h))drew=true;}
+ if(!drew){ctx.restore();return false;}
+ lpAtlasDrawCrop("room:"+room,q.x,q.y,q.w,q.h);
+ const span=Math.max(1,Math.round(q.w/190));
+ if(span>=2&&room.indexOf("guest")===0){
+  lpSprite("furniture-armchair",q.x+206,q.y+q.h-96,64,56,false);
+  lpSprite("furniture-tv-stand",q.x+282,q.y+q.h-130,62,52,false);}
+ ctx.restore();
+ ctx.strokeStyle="#c0273d";ctx.lineWidth=3;
+ ctx.strokeRect(q.x+4.5,q.y+4.5,q.w-9,q.h-9);
+ ctx.strokeStyle="rgba(244,197,66,.85)";ctx.lineWidth=1.2;
+ ctx.strokeRect(q.x+7.5,q.y+7.5,q.w-15,q.h-15);
+ return true;}
 function lpRoomShell(q,kind){
  kind=kind||"guest";
+ if(lpRoomShellAtlas(q,kind))return 2;
  if(!lpCanBake())return lpRoomShellDraw(q,kind);
  const night=typeof S!=="undefined"&&S&&S.phase==="night";
  const det=(typeof perfLite!=="undefined"&&perfLite>=2)?0:1;

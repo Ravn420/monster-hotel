@@ -3,6 +3,7 @@
  "src/style.css",
  "src/body.html",
  "src/js/00-assets-jay71.js",
+ "src/js/05-prerender-atlas.js",
  "src/js/10-core-state.js",
  "src/js/20-seasons-state.js",
  "src/js/30-intro-menu-gameplay.js",
