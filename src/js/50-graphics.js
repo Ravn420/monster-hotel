@@ -465,8 +465,10 @@ function frontRoomShell(q,kind){
    depth: back wall parallel to the player, aligned floor
    lines, furniture/characters as 3D meshes facing Jay.
    Painter-sorted by depth; directional light: top lightest,
-   right mid, front base, left darkest. Static rooms ride the
-   existing scene cache; only characters draw per-frame.
+   right mid, front base, left darkest. a3: static rooms bake
+   once into 2x supersampled offscreen canvases (bevels, AO,
+   glow pools baked in) and characters bake per type/walk-frame
+   sprite canvases; per frame is drawImage, not facet fills.
    No v7.1/v6 sprite art renders in rooms/characters any more
    (asset chunk kept for menus/gallery; see PR notes).
    ============================================================ */
@@ -495,14 +497,14 @@ function lpTexQuad(L,x,y,w,h,z,tex,base){
  const det=LP.det?1:.55;
  let cols=Math.max(2,Math.round(w/17*det)),rows=Math.max(2,Math.round(h/16*det));
  if(tex==="stripes"){cols=Math.max(2,Math.round(w/15*det));rows=Math.max(2,Math.round(h/22*det));}
- if(tex==="checker"){cols=Math.max(2,Math.round(w/17));rows=Math.max(2,Math.round(h/12));}
- if(tex==="books")rows=Math.max(2,Math.round(h/26));
- const pal=["#c1272d","#2e7d6b","#e8a13a","#5b4a9e","#3a6ea8","#b56576","#7a4a26","#e8dcc8"];
+ if(tex==="checker"){cols=Math.max(2,Math.round(w/13));rows=Math.max(2,Math.round(h/10));}
+ if(tex==="books"){rows=Math.max(2,Math.round(h/26));cols=Math.max(4,Math.round(w/9));}
+ const pal=["#9e2a30","#2e6e5e","#c98a3a","#4a3a7e","#3a5a86","#9e5a6e","#6e4526","#d8c8a8"];
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
   const cx=x+w*c/cols,cy=y+h*r/rows,cw=w/cols,ch=h/rows;
   let col=base;
-  if(tex==="stripes")col=c%2?lpShade(base,1.14+lpHash(c,r)*.08):lpShade(base,.84+lpHash(r,c)*.07);
-  else if(tex==="checker")col=(c+r)%2?"#46598a":"#e9e4d2";
+  if(tex==="stripes")col=c%2?lpShade(base,1.13+lpHash(c,r)*.05):lpShade(base,.86+lpHash(r,c)*.05);
+  else if(tex==="checker")col=(c+r)%2?"#66759f":"#d8cfb8";
   else if(tex==="wood")col=lpShade(base,.88+lpHash(c*3,r*7)*.3);
   else if(tex==="quilt")col=lpShade(base,.82+((c+r)%3)*.14);
   else if(tex==="stone")col=lpShade(base,.8+lpHash(c,r)*.42);
@@ -513,7 +515,7 @@ function lpTexQuad(L,x,y,w,h,z,tex,base){
    :((c+r)%2?lpShade(base,1.14):base);
   lpQuad(L,[cx,cy],[cx+cw,cy],[cx+cw,cy+ch],[cx,cy+ch],col,z,.05);
   if(tex==="stripes"&&LP.det&&(c+r)%2===0){const mx=cx+cw/2,my=cy+ch/2,ds=Math.min(cw,ch)*.22;
-   lpFace(L,[[mx,my-ds],[mx+ds*.7,my],[mx,my+ds],[mx-ds*.7,my]],lpShade(base,1.34),z+.02);}}}
+   lpFace(L,[[mx,my-ds],[mx+ds*.7,my],[mx,my+ds],[mx-ds*.7,my]],lpShade(base,1.2),z+.02);}}}
 /* box mesh: front face at z, depth d toward back-right-up */
 function lpBox(L,x,y,w,h,d,col,z,tex){
  d=d==null?Math.min(14,w*.16):d;
@@ -526,7 +528,12 @@ function lpBox(L,x,y,w,h,d,col,z,tex){
   lpQuad(L,[x,y],[mx,y],[mx,my],[x,my],col,z);
   lpQuad(L,[mx,y],[x+w,y],[x+w,my],[mx,my],lpShade(col,.94),z);
   lpQuad(L,[x,my],[mx,my],[mx,y+h],[x,y+h],lpShade(col,1.05),z);
-  lpQuad(L,[mx,my],[x+w,my],[x+w,y+h],[mx,y+h],lpShade(col,.9),z);}}
+  lpQuad(L,[mx,my],[x+w,my],[x+w,y+h],[mx,y+h],lpShade(col,.9),z);}
+ if(w>14&&h>10){const bv=Math.min(3,h*.08);
+  lpQuad(L,[x,y],[x+w,y],[x+w,y+bv],[x,y+bv],lpShade(col,1.32),z+.015,.02);
+  lpQuad(L,[x,y],[x+bv,y],[x+bv,y+h],[x,y+h],lpShade(col,1.16),z+.015,.02);
+  lpQuad(L,[x,y+h-bv],[x+w,y+h-bv],[x+w,y+h],[x,y+h],lpShade(col,.62),z+.015,.02);
+  lpQuad(L,[x+w-bv,y],[x+w,y],[x+w,y+h],[x+w-bv,y+h],lpShade(col,.74),z+.015,.02);}}
 function lpPrism(L,cx,baseY,w,h,d,col,z,tex){ /* tapered box */
  const tw=w*.6,ox=(d||8)*.42,oy=-(d||8)*.58;
  lpQuad(L,[cx+w/2,baseY],[cx+tw/2,baseY-h],[cx+tw/2+ox,baseY-h+oy],[cx+w/2+ox,baseY+oy],lpShade(col,.68),z-.2,.04);
@@ -566,19 +573,32 @@ function lpRender(L){
    for(const p of f.p){mx=Math.max(mx,p[0]);my=Math.max(my,p[1]);nx=Math.min(nx,p[0]);ny=Math.min(ny,p[1]);}
    if((mx-nx)*(my-ny)>900){ctx.strokeStyle="rgba(18,8,28,.16)";ctx.lineWidth=.7;ctx.stroke();}}}}
 function lpShadow(x,baseY,w){
+ ctx.fillStyle="rgba(16,6,26,.16)";ctx.beginPath();
+ ctx.ellipse(x,baseY+3,w*.58,Math.max(3,w*.1),0,0,7);ctx.fill();
  ctx.fillStyle="rgba(16,6,26,.30)";ctx.beginPath();
- ctx.ellipse(x,baseY+2,w*.46,Math.max(2.4,w*.07),0,0,7);ctx.fill();}
+ ctx.ellipse(x,baseY+2,w*.42,Math.max(2.4,w*.065),0,0,7);ctx.fill();}
+/* warm halo as concentric translucent facet rings (bakes with
+   the room; drawn in face order so it sits behind its lamp) */
+function lpGlowFace(L,x,y,r,z,col){
+ const base=col||"255,186,110";
+ for(let i=0;i<4;i++){const rr=r*(1-i*.24),pts=[];
+  for(let k=0;k<14;k++){const a=k/14*Math.PI*2;
+   pts.push([x+Math.cos(a)*rr,y+Math.sin(a)*rr*.82]);}
+  lpFace(L,pts,"rgba("+base+","+(0.05+i*0.035)+")",z+i*.001);}}
 function lpGlowDot(x,y,r,col){
- const g=ctx.createRadialGradient(x,y,0,x,y,r*3.2);
+ const g=ctx.createRadialGradient(x,y,0,x,y,r*2.4);
  g.addColorStop(0,col);g.addColorStop(1,"rgba(255,190,110,0)");
- ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*3.2,0,7);ctx.fill();
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*2.4,0,7);ctx.fill();
  ctx.fillStyle="#ffe9b8";ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
 
 /* ---------- furniture mesh builders (rect: x,baseY,w,h) ---------- */
 function lpBed(L,x,baseY,w,h,z,blanket){
  lpBox(L,x,baseY-h*.92,w*.16,h*.92,8,"#5d3a20",z,"wood"); /* headboard */
+ lpBox(L,x+w*.025,baseY-h*.86,w*.11,h*.6,3,"#7d5230",z+.06,"wood");
+ lpSphere(L,x+w*.08,baseY-h*.96,4.4,"#8a5a30",z+.2);
  lpBox(L,x+w*.1,baseY-h*.52,w*.9,h*.34,12,"#e8e0cc",z+.1); /* mattress */
  lpBox(L,x+w*.34,baseY-h*.56,w*.66,h*.42,12,blanket||"#7a1f4d",z+.2,"quilt");
+ lpBox(L,x+w*.34,baseY-h*.56,w*.66,h*.09,13,lpShade(blanket||"#7a1f4d",1.3),z+.24,"quilt");
  lpSphere(L,x+w*.24,baseY-h*.58,w*.13,"#fff6e0",z+.3,h*.11); /* plump pillows */
  lpSphere(L,x+w*.24,baseY-h*.5,w*.11,"#f2e3c2",z+.32,h*.09);
  for(let i=0;i<4;i++)lpQuad(L,[x+w*(.4+i*.15),baseY-h*.56],[x+w*(.47+i*.15),baseY-h*.56],
@@ -588,7 +608,7 @@ function lpBed(L,x,baseY,w,h,z,blanket){
  lpBox(L,x+w*.08,baseY-h*.2,w*.92,h*.2,10,"#4a2c16",z+.15,"wood");
  lpBox(L,x+w*.12,baseY-4,6,4,4,"#2e1a0e",z+.2);lpBox(L,x+w*.9,baseY-4,6,4,4,"#2e1a0e",z+.2);}
 function lpSofa(L,x,baseY,w,h,z,col,arm){
- col=col||"#6d2a7a";
+ col=col||"#5e2568";
  lpBox(L,x,baseY-h,w,h*.62,12,lpShade(col,.9),z,"quilt"); /* back */
  lpBox(L,x+w*.06,baseY-h*.52,w*.88,h*.34,14,col,z+.2,"quilt"); /* seat */
  lpBox(L,x,baseY-h*.72,w*.14,h*.72,14,lpShade(col,1.08),z+.3,"quilt");
@@ -596,14 +616,27 @@ function lpSofa(L,x,baseY,w,h,z,col,arm){
  for(let i=0;i<3;i++)lpBox(L,x+w*(.13+i*.27),baseY-h*.82,w*.24,h*.34,7,lpShade(col,1.1),z+.22,"quilt"); /* back cushions */
  lpSphere(L,x+w*.07,baseY-h*.72,w*.08,lpShade(col,1.2),z+.35,h*.14); /* rolled arms */
  lpSphere(L,x+w*.93,baseY-h*.72,w*.08,lpShade(col,1.2),z+.35,h*.14);
- if(!arm){lpBox(L,x+w*.2,baseY-h*.74,w*.17,h*.26,6,"#e8a13a",z+.3,"quilt");
-  lpBox(L,x+w*.63,baseY-h*.74,w*.17,h*.26,6,"#c1272d",z+.3,"quilt");}}
+ /* cushion seams + piping */
+ for(let i=0;i<2;i++)lpBox(L,x+w*(.38+i*.27),baseY-h*.82,2.4,h*.34,3,lpShade(col,.62),z+.26);
+ lpBox(L,x+w*.07,baseY-h*.5,w*.86,2.6,3,lpShade(col,1.35),z+.26);
+ lpBox(L,x+w*.38,baseY-h*.52,2.4,h*.3,3,lpShade(col,.62),z+.26);
+ lpBox(L,x+w*.65,baseY-h*.52,2.4,h*.3,3,lpShade(col,.62),z+.26);
+ for(let i=0;i<3;i++)lpBox(L,x+w*(.14+i*.26),baseY-h*.5,w*.23,h*.13,8,lpShade(col,1.14),z+.24,"quilt");
+ if(!arm){for(const[px,pc]of[[.2,"#e8a13a"],[.63,"#c1272d"]]){
+   const cx=x+w*(px+.085),cy=baseY-h*.64;
+   lpSphere(L,cx,cy,w*.095,pc,z+.32,h*.19);
+   lpSphere(L,cx-w*.03,cy-h*.07,w*.05,lpShade(pc,1.25),z+.34,h*.09);
+   lpSphere(L,cx,cy,2.6,lpShade(pc,.7),z+.36);}}}
 function lpWardrobe(L,x,baseY,w,h,z){
  lpBox(L,x,baseY-h,w,h,12,"#5d3a20",z,"wood");
  lpBox(L,x+w*.06,baseY-h*.94,w*.4,h*.86,4,"#6e4526",z+.1,"wood");
  lpBox(L,x+w*.54,baseY-h*.94,w*.4,h*.86,4,"#65401f",z+.1,"wood");
- lpSphere(L,x+w*.48,baseY-h*.5,2.2,"#e8c15a",z+.3);
- lpSphere(L,x+w*.56,baseY-h*.5,2.2,"#e8c15a",z+.3);
+ for(const dx of[.1,.58]){lpBox(L,x+w*dx,baseY-h*.9,w*.32,3,2,"#8a5a30",z+.18);
+  lpBox(L,x+w*dx,baseY-h*.15,w*.32,3,2,"#3a2412",z+.18);
+  lpBox(L,x+w*dx,baseY-h*.9,3,h*.75,2,"#8a5a30",z+.18);
+  lpBox(L,x+w*(dx+.32)-3,baseY-h*.9,3,h*.75,2,"#3a2412",z+.18);}
+ lpBox(L,x+w*.465,baseY-h*.58,3.4,h*.17,3,"#e8c15a",z+.3);
+ lpBox(L,x+w*.545,baseY-h*.58,3.4,h*.17,3,"#e8c15a",z+.3);
  lpBox(L,x-w*.03,baseY-h-4,w*1.06,6,12,"#4a2c16",z+.05,"wood");
  lpBox(L,x+w*.1,baseY-h*.9,w*.32,h*.78,2,"#7d5230",z+.16,"wood");
  lpBox(L,x+w*.58,baseY-h*.9,w*.32,h*.78,2,"#75502c",z+.16,"wood");
@@ -633,11 +666,17 @@ function lpDesk(L,x,baseY,w,h,z){
  lpBox(L,x-w*.02,baseY-h,w*1.04,h*.16,16,"#8a5a30",z+.2,"wood");
  lpBox(L,x+w*.07,baseY-h*.72,w*.36,h*.52,4,"#4a2c6e",z+.1,"panels");
  lpBox(L,x+w*.57,baseY-h*.72,w*.36,h*.52,4,"#4a2c6e",z+.1,"panels");
- lpSphere(L,x+w*.5,baseY-h-4,4,"#e8c15a",z+.4);
+ for(const dx of[.07,.57]){lpBox(L,x+w*(dx+.03),baseY-h*.68,w*.3,2.6,2,"#6e4a9e",z+.16);
+  lpBox(L,x+w*(dx+.03),baseY-h*.26,w*.3,2.6,2,"#2c1c4a",z+.16);}
+ lpSphere(L,x+w*.5,baseY-h-5,6,"#e8c15a",z+.4,5); /* service bell */
+ lpBox(L,x+w*.5-8,baseY-h-2,16,3,4,"#8a6a24",z+.38);
+ lpSphere(L,x+w*.5,baseY-h-11,2,"#fff2c8",z+.42);
+ lpLamp(L,x+w*.87,baseY-h,w*.1,h*.55,z+.3,"#e8a13a");
  lpBox(L,x+w*.12,baseY-h-3,w*.2,4,6,"#f2e3c2",z+.35); /* ledger */
  lpBox(L,x+w*.68,baseY-h-6,w*.14,6,6,"#c1272d",z+.35,"quilt"); /* book */
  for(let i=0;i<2;i++)lpBox(L,x+w*(.1+i*.5),baseY-h*.66,w*.4,3,3,"#c9a86a",z+.22);}
 function lpLamp(L,x,baseY,w,h,z,shade){
+ if(LP.det)lpGlowFace(L,x+w/2,baseY-h*.66,Math.max(26,w*1.5),z-.06);
  lpCyl(L,x+w/2,baseY,w*.3,4,"#3a2c1c",z);
  lpBox(L,x+w*.46,baseY-h*.78,w*.08,h*.78,3,"#5d4a2a",z);
  lpCone(L,x+w/2,baseY-h*.62,w*.5,h*.38,shade||"#e8a13a",z+.2);
@@ -705,6 +744,7 @@ function lpCoffinDoorMesh(L,cx,bot,w,h,z,mat,open){
  const top=bot-h,half=w/2;
  const shape=(s)=>[[cx-half*.62*s,top+(1-s)*4],[cx+half*.62*s,top+(1-s)*4],
   [cx+half*s,top+h*.2],[cx+half*.84*s,bot],[cx-half*.84*s,bot],[cx-half*s,top+h*.2]];
+ lpFace(L,shape(1.07).map(p=>[p[0],p[1]-2]),"#8a6a24",z-.08); /* gold trim */
  if(open)lpFace(L,shape(1),"#0a0512",z-.1);
  const ox=open?-w*.3:0;
  const outer=shape(1).map(p=>[p[0]+ox,p[1]]);
@@ -724,7 +764,8 @@ function lpCoffinDoorMesh(L,cx,bot,w,h,z,mat,open){
  lpBox(L,cx+ox-2.4,top+h*.46,4.8,h*.17,2,"#e8c15a",z+.3);
  lpBox(L,cx+ox-w*.1,top+h*.51,w*.2,4.4,2,"#e8c15a",z+.3);
  lpSphere(L,cx+ox+half*.55,top+h*.44,w*.07,"#e8c15a",z+.3);
- lpBox(L,cx+ox+half*.55-1,top+h*.44,2,h*.12,1,"#e8c15a",z+.3);}
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2;
+  lpSphere(L,cx+ox+half*.55+Math.cos(a)*w*.075,top+h*.52+Math.sin(a)*w*.075,1.9,"#e8c15a",z+.32);}}
 function lpCage(L,x,baseY,w,h,z){
  lpBox(L,x,baseY-6,w,6,10,"#39424f",z,"metal");
  lpBox(L,x,baseY-h,w,7,10,"#39424f",z+.2,"metal");
@@ -740,7 +781,7 @@ function lpStringLights(L,x0,x1,y,z,seed){
   if(i===0)ctx.moveTo(sx,sy);else ctx.lineTo(sx,sy);}
  ctx.stroke();
  for(let i=0;i<=n;i++){const t=i/n,sx=x0+(x1-x0)*t,sy=y+Math.sin(t*Math.PI)*13;
-  lpGlowDot(sx,sy+4,1.9,"rgba(255,190,110,.85)");}}
+  lpGlowDot(sx,sy+4,2.6,"rgba(255,190,110,.6)");}}
 function lpCobweb(L,x,y,s,z){
  ctx.strokeStyle="rgba(235,235,250,.55)";ctx.lineWidth=1.1;
  for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(x,y);
@@ -756,10 +797,10 @@ function lpSprite(name,x,y,w,h,flip){
  const night=typeof S!=="undefined"&&S&&S.phase==="night";
  lpShadow(x+w/2,baseY,Math.min(w,90));
  switch(nm){
-  case "double-bed":case "bed":lpBed(L,x,baseY,w,h,z,"#2e7d8a");break;
+  case "double-bed":case "bed":lpBed(L,x,baseY,w,h,z,"#6d2a7a");break;
   case "coffin-bed":lpCoffinDoorMesh(L,x+w/2,baseY,w*.62,h,z,"wood",false);
    lpBox(L,x+w*.1,baseY-h*.3,w*.8,h*.24,10,"#5e1220",z+.2,"quilt");break;
-  case "sofa":lpSofa(L,x,baseY,w,h,z,"#6d2a7a");break;
+  case "sofa":lpSofa(L,x,baseY,w,h,z,"#5e2568");break;
   case "armchair":lpSofa(L,x,baseY,w,h,z,"#8e2a4a",true);break;
   case "wardrobe":lpWardrobe(L,x,baseY,w,h,z);break;
   case "bookshelf":lpShelf(L,x,baseY,w,h,z,"books");break;
@@ -878,12 +919,13 @@ function lpCharCfg(name){
  const skins=["#f2c49b","#e8b08a","#c98a5e","#8a5a3a","#f4e8dc"];
  const tops=["#c1272d","#2e7d6b","#e8a13a","#5b4a9e","#3a6ea8","#b56576","#7a4a26"];
  c.skin=skins[Math.floor(h*skins.length)];c.top=tops[Math.floor(h*7)%tops.length];
+ c.eye=["#5a3a22","#2c4a7a","#2e6e4a","#6e4a2c"][Math.floor(h*13)%4];
  if(n.indexOf("caretaker")===0)Object.assign(c,{skin:"#b9c4a8",hair:"#14101f",
-  top:"#1d2440",bottom:"#141824",eye:"#e30613",kind:"caretaker",
+  top:"#1d2440",bottom:"#141824",eye:"#8e1f30",kind:"caretaker",
   expr:n==="caretaker-terrified"?"scared":n==="caretaker-neutral"?"stern":"grin"});
  else if(n.indexOf("ghost")>=0)Object.assign(c,{kind:"ghost",skin:"#f4f1de",top:"#e8e4f4"});
  else if(n.indexOf("vampire")>=0)Object.assign(c,{kind:"vampire",skin:"#f4e8dc",
-  hair:"#14101f",top:"#c1272d",bottom:"#1c1426",eye:"#e30613",expr:"grin"});
+  hair:"#14101f",top:"#c1272d",bottom:"#1c1426",eye:"#8e1f30",expr:"grin"});
  else if(n.indexOf("werewolf")>=0)Object.assign(c,{kind:"werewolf",skin:"#7a8699",
   hair:"#5b6675",top:"#4a3a5e",eye:"#ffc857",expr:"grin"});
  else if(n.indexOf("franken")>=0)Object.assign(c,{kind:"franken",skin:"#8ab57a",
@@ -918,12 +960,12 @@ function lpCharCfg(name){
  else if(n.indexOf("scared")>=0)c.expr="scared";
  else if(n.indexOf("angry")>=0)c.expr="angry";
  return c;}
-function lpCharacter(name,x,y,h,flip,squash,walkPh){
+function lpCharacterDraw(name,x,y,h,flip,squash,walkPh){
  const c=lpCharCfg(name),L=[],s=h/140,sq=squash||0;
  const dir=flip?-1:1;
  const moving=walkPh!=null;
  const swing=moving&&!(typeof REDUCED!=="undefined"&&REDUCED)?Math.sin(walkPh)*16*s:0;
- const bob=moving?Math.abs(Math.sin(walkPh))*3*s:0;
+ const bob=moving&&!LP.baking?Math.abs(Math.sin(walkPh))*3*s:0;
  ctx.save();ctx.translate(x,y-bob);ctx.scale(dir*(1+sq),1-sq);
  const P=(lx,ly)=>[lx*s,ly*s];
  /* cape / wings behind */
@@ -948,8 +990,11 @@ function lpCharacter(name,x,y,h,flip,squash,walkPh){
    const sw=d*swing,lx=d*10*s+sw*.6;
    lpPrism(L,lx,-4*s+Math.abs(sw)*.24,15*s,38*s,7*s,c.bottom,2);
    lpSphere(L,lx+sw*.3,-5*s+Math.abs(sw)*.24,10*s,"#241a12",2.2,6*s);}
-  /* torso tapered mesh */
+  /* torso tapered mesh, soft dark outline behind */
+  lpPrism(L,0,-37*s,52*s,56*s,11*s,"#2a1830",2.9);
   lpPrism(L,0,-38*s,48*s,54*s,11*s,c.top,3,c.kind==="mummy"?"quilt":null);
+  lpQuad(L,P(-22,-90),P(-13,-90),P(-16,-44),P(-23,-44),"rgba(20,8,30,.20)",3.3,.02);
+  lpQuad(L,P(15,-90),P(22,-90),P(23,-44),P(17,-44),"rgba(255,230,200,.10)",3.3,.02);
   lpTri(L,P(-13,-92),P(0,-78),P(-2,-92),"#fff6e0",3.45); /* collar V */
   lpTri(L,P(13,-92),P(2,-92),P(0,-78),"#f2e3c2",3.45);
   for(let i=0;i<3;i++)lpSphere(L,0,(-72+i*11)*s,2.2*s,"#e8c15a",3.55);
@@ -979,6 +1024,7 @@ function lpCharacter(name,x,y,h,flip,squash,walkPh){
   lpSphere(L,2*s,-108*s,7.5*s,"#241626",6.2);
   lpSphere(L,5*s,-112*s,2.8*s,"#ffffff",6.3);lpSphere(L,-3*s,-103*s,1.6*s,"#ffffff",6.3);
  }else{
+  lpSphere(L,0,hy,hr*1.045,"#2a1830",4.9,hr*1.09);
   lpSphere(L,0,hy,hr,c.skin,5,hr*1.04);
   /* hair cap / ears / horns */
   if(c.kind==="werewolf"||c.kind==="demon"||c.kind==="gargoyle"||c.kind==="vampire"||c.kind==="caretaker"){
@@ -988,7 +1034,8 @@ function lpCharacter(name,x,y,h,flip,squash,walkPh){
   if(c.kind!=="skeleton"&&c.kind!=="ghost"&&c.kind!=="pumpkin"&&c.kind!=="werewolf")
    {lpSphere(L,0,hy-13*s,hr*.96,c.hair,5.4,hr*.68);
    for(let i=0;i<5;i++)lpSphere(L,(-22+i*11)*s,hy-16*s,9*s,c.hair,5.55,8*s); /* fringe scallops */
-   for(const d of[-1,1])lpSphere(L,d*28*s,hy-2*s,9*s,c.hair,5.3,15*s);} /* side locks */
+   for(const d of[-1,1])lpSphere(L,d*28*s,hy-2*s,9*s,c.hair,5.3,15*s);
+   for(let i=0;i<3;i++)lpSphere(L,(-16+i*9)*s,hy-26*s,5*s,lpShade(c.hair,1.55),5.65,3.4*s);} /* shine */
   if(c.acc==="bun")lpSphere(L,0,hy-30*s,11*s,c.hair,5.5);
   if(c.kind==="pumpkin")lpCyl(L,0,hy-24*s,4*s,12*s,"#2e7d4f",5.6);
   if(c.kind==="franken"){for(const d of[-1,1])
@@ -999,14 +1046,25 @@ function lpCharacter(name,x,y,h,flip,squash,walkPh){
   lpRender(L);L.length=0; /* head mesh down; face strokes over it */
   /* eyes */
   const eyeY=hy-1*s,ex=12*s;
-  if(c.expr==="scared"||c.kind==="skeleton"){
+  if(c.kind==="ghost"){ /* concept ghost: plain black ovals */
+   for(const d of[-1,1])lpSphere(L,d*ex,eyeY,4.6*s,"#241626",6,6.6*s);}
+  else if(c.kind==="pumpkin"){ /* carved glowing triangles */
+   for(const d of[-1,1]){lpTri(L,P(d*12-7,eyeY/s+5),P(d*12+7,eyeY/s+5),P(d*12,eyeY/s-7),"#5e2c0e",6);
+    lpTri(L,P(d*12-5,eyeY/s+4),P(d*12+5,eyeY/s+4),P(d*12,eyeY/s-5),"#ffc857",6.1);}}
+  else if(c.kind==="skeleton"){ /* dark sockets, ember pupils */
+   for(const d of[-1,1]){lpSphere(L,d*ex,eyeY,7.6*s,"#241626",6,8.6*s);
+    lpSphere(L,d*ex,eyeY,2.5*s,"#ff3b47",6.2);}}
+  else if(c.expr==="scared"){
    for(const d of[-1,1]){lpSphere(L,d*ex,eyeY,8*s,"#ffffff",6,9*s);
-    lpSphere(L,d*ex,eyeY,4*s,c.eye,6.2);lpSphere(L,d*ex+1.6*s,eyeY-1.8*s,1.5*s,"#ffffff",6.3);}}
-  else for(const d of[-1,1]){lpSphere(L,d*ex,eyeY,7.6*s,"#ffffff",6,8.6*s);
-   lpSphere(L,d*ex+1.5*s,eyeY,3.9*s,c.eye,6.2);
-   lpSphere(L,d*ex+2.8*s,eyeY-2*s,1.7*s,"#ffffff",6.3);
-   lpSphere(L,d*ex-.5*s,eyeY+2.2*s,1*s,"#ffffff",6.3);
-   lpTri(L,P(d*ex/s+d*6,eyeY/s-6),P(d*ex/s+d*11,eyeY/s-9),P(d*ex/s+d*6,eyeY/s-3),"#241626",6.25);}
+    lpSphere(L,d*ex,eyeY,3.2*s,c.eye,6.2);
+    lpSphere(L,d*ex,eyeY,1.7*s,"#1a0f1e",6.25);
+    lpSphere(L,d*ex+1.4*s,eyeY-1.8*s,1.4*s,"#ffffff",6.3);}}
+  else for(const d of[-1,1]){lpSphere(L,d*ex,eyeY,6.9*s,"#ffffff",6,7.9*s);
+   lpSphere(L,d*ex+1.2*s,eyeY,3.6*s,c.eye,6.2);
+   lpSphere(L,d*ex+1.2*s,eyeY,2.1*s,"#1a0f1e",6.25);
+   lpSphere(L,d*ex+2.4*s,eyeY-1.9*s,1.5*s,"#ffffff",6.3);
+   lpSphere(L,d*ex-.4*s,eyeY+2*s,.9*s,"#ffffff",6.3);
+   lpTri(L,P(d*ex/s+d*5.4,eyeY/s-5.6),P(d*ex/s+d*10,eyeY/s-8.6),P(d*ex/s+d*5.4,eyeY/s-2.8),"#241626",6.25);}
   if(c.expr==="angry"||c.expr==="stern"||c.kind==="caretaker"){
    ctx.strokeStyle="#241626";ctx.lineWidth=2.6*s;ctx.lineCap="round";
    for(const d of[-1,1]){ctx.beginPath();
@@ -1043,6 +1101,30 @@ function lpCharacter(name,x,y,h,flip,squash,walkPh){
  lpRender(L);
  ctx.restore();
  return true;}
+/* character sprite cache: bake each type/walk-frame once at 2x,
+   then one drawImage per character per frame */
+const lpCharCache=new Map();
+function lpCanBake(){try{return typeof document!=="undefined"&&!!document.createElement;}catch(e){return false;}}
+function lpCharacter(name,x,y,h,flip,squash,walkPh){
+ if(!lpCanBake())return lpCharacterDraw(name,x,y,h,flip,squash,walkPh);
+ const moving=walkPh!=null,det=(typeof perfLite!=="undefined"&&perfLite>=2)?0:1;
+ const frame=moving?Math.floor((((walkPh%(Math.PI*2))+Math.PI*2)%(Math.PI*2))/(Math.PI*2)*8)%8:-1;
+ const sqQ=Math.round((squash||0)/.03);
+ const key=name+"|"+frame+"|"+sqQ+"|"+det;
+ let cv=lpCharCache.get(key);
+ if(!cv){try{cv=document.createElement("canvas");cv.width=280;cv.height=360;
+   const g=cv.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+   const real=ctx,wasDet=LP.det;ctx=g;LP.det=det;LP.baking=1;
+   try{lpCharacterDraw(name,140,336,280,false,sqQ*.03,
+     moving?(frame+.5)/8*Math.PI*2:null);}
+   finally{ctx=real;LP.det=wasDet;LP.baking=0;}
+   if(lpCharCache.size>239)lpCharCache.delete(lpCharCache.keys().next().value);
+   lpCharCache.set(key,cv);}
+  catch(e){return lpCharacterDraw(name,x,y,h,flip,squash,walkPh);}}
+ const bob=moving&&!(typeof REDUCED!=="undefined"&&REDUCED)
+  ?Math.abs(Math.sin(walkPh))*3*(h/140):0;
+ const k=h/280;ctx.save();ctx.translate(x,y-bob);if(flip)ctx.scale(-1,1);
+ ctx.drawImage(cv,-140*k,-336*k,280*k,360*k);ctx.restore();return true;}
 function lpBubble(name,x,y,h){
  const L=[];
  lpSphere(L,x,y-h*.62,h*.34,"#fffdf4",5,h*.3);
@@ -1059,8 +1141,8 @@ function lpBubble(name,x,y,h){
 
 /* ---------- room shell: mesh dollhouse room, all kinds ---------- */
 function lpRoomPalette(kind,night){
- const P={wall:night?"#4a2c74":"#5d3790",wall2:night?"#3a2160":"#4a2c74",
-  wains:"#f2e3c2",trim:"#5d3a20",floorA:"#e9e4d2",floorB:"#46598a",rug:"#a3132e"};
+ const P={wall:night?"#4a2c74":"#5f3a96",wall2:night?"#3a2160":"#4e2f7e",
+  wains:"#eed9b8",trim:"#4e2f1a",floorA:"#d8cfb8",floorB:"#66759f",rug:"#a3132e"};
  if(["coffin","wailing","crawl","lair","trap","worship","seance","temple","decoy","security"].includes(kind)){
   P.wall="#33204e";P.wall2="#261740";P.floorB="#2c3a5e";P.rug="#6e1428";}
  if(kind==="morgue"||kind==="freezer"){P.wall="#33456e";P.wall2="#26355c";
@@ -1073,15 +1155,15 @@ function lpRoomPalette(kind,night){
  if(kind==="shop"){P.wall="#2c5e5a";P.wall2="#214a46";P.rug="#c9971f";}
  if(kind==="boarded"){P.wall="#2a2138";P.wall2="#1e1830";P.wains="#4a4038";
   P.floorA="#5a5a66";P.floorB="#2c3550";P.rug="#3a2c3a";}
- if(kind==="lobby"||kind==="relax"||kind==="dining"){P.wall=night?"#55337e":"#6d439c";}
+ if(kind==="lobby"||kind==="relax"||kind==="dining"){P.wall=night?"#4e2f78":"#5f3a8c";}
  return P;}
-function lpRoomShell(q,kind){
+function lpRoomShellDraw(q,kind){
  kind=kind||"guest";
  const x0=q.x+3,x1=q.x+q.w-3,top=q.y+3,bot=q.y+q.h-3,W=x1-x0,H=bot-top;
  const night=typeof S!=="undefined"&&S&&S.phase==="night";
  const boarded=kind==="boarded",P=lpRoomPalette(kind,night);
  LP.det=(typeof perfLite!=="undefined"&&perfLite>=2)?0:1;
- const sc=H/172,floorY=top+88*sc,L=[];
+ const sc=H/172,floorY=top+96*sc,L=[];
  const span=Math.max(1,Math.round(q.w/190));
  const seed=Math.abs(Math.round(q.x/190)*7+Math.round(q.y/190)*3);
  ctx.save();ctx.beginPath();ctx.rect(x0,top,W,H);ctx.clip();
@@ -1091,17 +1173,22 @@ function lpRoomShell(q,kind){
  const dep=Math.min(26,W*.07);
  lpQuad(L,[x0,top],[x0+dep,top+10*sc],[x0+dep,floorY],[x0,floorY],lpShade(P.wall2,.8),.4,.03);
  lpQuad(L,[x1-dep,top+10*sc],[x1,top],[x1,floorY],[x1-dep,floorY],lpShade(P.wall2,.68),.4,.03);
+ /* side-wall wainscot returns + corner AO */
+ lpQuad(L,[x0,top+64*sc],[x0+dep,top+70*sc],[x0+dep,floorY],[x0,floorY],lpShade(P.wains,.78),.45,.03);
+ lpQuad(L,[x1-dep,top+70*sc],[x1,top+64*sc],[x1,floorY],[x1-dep,floorY],lpShade(P.wains,.66),.45,.03);
+ lpQuad(L,[x0,top],[x0+dep*.55,top+6*sc],[x0+dep*.55,floorY],[x0,floorY],"rgba(10,4,22,.20)",.46,.01);
+ lpQuad(L,[x1-dep*.55,top+6*sc],[x1,top],[x1,floorY],[x1-dep*.55,floorY],"rgba(10,4,22,.26)",.46,.01);
  /* ceiling beam + trim */
  lpBox(L,x0,top,W,11*sc,10,P.trim,.6,"wood");
  /* cream wainscot panels + gold rail */
- lpTexQuad(L,x0,top+60*sc,W,floorY-(top+60*sc),.5,"panels",P.wains);
- lpBox(L,x0,top+58*sc,W,4,6,"#c9a86a",.7);
+ lpTexQuad(L,x0,top+64*sc,W,floorY-(top+64*sc),.5,"panels",P.wains);
+ lpBox(L,x0,top+62*sc,W,4,6,"#c9a86a",.7);
  lpBox(L,x0,floorY-4,W,4,6,"#8e1f30",.7);
  if(LP.det){const pw=47;for(let px=x0+8;px<x1-30;px+=pw){ /* wainscot panel frames */
-   lpBox(L,px,top+66*sc,pw-14,3,2,lpShade(P.wains,.82),.65);
+   lpBox(L,px,top+70*sc,pw-14,3,2,lpShade(P.wains,.82),.65);
    lpBox(L,px,floorY-12*sc,pw-14,3,2,lpShade(P.wains,.82),.65);
-   lpBox(L,px,top+66*sc,3,floorY-top-78*sc,2,lpShade(P.wains,.82),.65);
-   lpBox(L,px+pw-17,top+66*sc,3,floorY-top-78*sc,2,lpShade(P.wains,.82),.65);}}
+   lpBox(L,px,top+70*sc,3,floorY-top-82*sc,2,lpShade(P.wains,.82),.65);
+   lpBox(L,px+pw-17,top+70*sc,3,floorY-top-82*sc,2,lpShade(P.wains,.82),.65);}}
  /* wood posts per segment + double cornice */
  lpBox(L,x0,top+11*sc,W,5*sc,8,lpShade(P.trim,1.25),.62,"wood");
  for(let px=x0;px<=x1-8;px+=190)lpBox(L,px,top,10*sc,floorY-top,8,P.trim,.63,"wood");
@@ -1109,12 +1196,12 @@ function lpRoomShell(q,kind){
  /* checker floor: perspective facet quads, aligned columns */
  const rows=LP.det?6:4,rowW=LP.det?[.13,.15,.16,.17,.19,.20]:[.22,.24,.26,.28];let ry=floorY;
  for(let r=0;r<rows;r++){const rh=(bot-floorY)*rowW[r];
-  const cw=(LP.det?15:22)+r*3.4,off=(r%2)*cw/2;
+  const cw=(LP.det?16:24)+r*3.6,off=(r%2)*cw/2;
   for(let cx=x0-off,i=0;cx<x1;cx+=cw,i++){
    const a=Math.max(x0,cx),b=Math.min(x1,cx+cw);
    if(b<=a)continue;
    lpQuad(L,[a,ry],[b,ry],[b,ry+rh+.5],[a,ry+rh+.5],
-    lpShade((i+r)%2?P.floorB:P.floorA,.82+r*.07),.3+r*.08,.035);}
+    lpShade((i+r)%2?P.floorB:P.floorA,.9+r*.04),.3+r*.08,.025);}
   ry+=rh;}
  /* ---- dressing + furniture per kind (mesh, back-to-front) ---- */
  const F=[]; /* furniture faces, z by base depth */
@@ -1152,6 +1239,7 @@ function lpRoomShell(q,kind){
   for(let i=0;i<3;i++)lpBox(F,x0+W/2-22,top+24+i*9,44,2.6,2,"#e8c15a",1.35);
   lpPlant(F,x0+8,bot-12*sc,32,50*sc,5.2,false);
   lpShelf(F,x0+W-96,top+66,72,30,1.25,"jars");
+  if(LP.det){lpGlowFace(F,x0+W*.5,top+54,72,1.15);}
  }else if(dark){
   lpWindow(F,winX,top+14,46,54,1.2,true,false);
   lpPicture(F,x0+120,top+18,30,38,1.2,true);
@@ -1161,7 +1249,9 @@ function lpRoomShell(q,kind){
   lpBox(F,x0+8,top+18,W-16,1.8,2,"#3ee6c4",1.3);
   if(kind==="seance"||kind==="worship"||kind==="temple"){
    lpTable(F,x0+W*.22,bot-34*sc,W*.4,44*sc,4,"#3a2c4a");
+   if(LP.det)lpGlowFace(F,x0+W/2,bot-86*sc,58,4.2,"179,136,255");
    lpSphere(F,x0+W/2,bot-86*sc,14,"#b388ff",4.4);
+   lpSphere(F,x0+W/2-4,bot-92*sc,5,"#e0c3fc",4.5);
    for(const d of[-1,1]){const tmp=[];
     lpSpriteInto(tmp,"candle",x0+W/2+d*W*.24-9,bot-64*sc,18,30);
     for(const f of tmp)F.push(f);}
@@ -1170,7 +1260,12 @@ function lpRoomShell(q,kind){
     for(const f of tmp)F.push(f);}}
   else if(kind==="crawl"){
    lpCobweb(F,x0+8,top+14,54,3);lpCobweb(F,x1-60,top+14,48,3);
-   for(let i=0;i<3;i++)lpSphere(F,x0+34+i*36,bot-26*sc,13,"#d8e4d0",4,15);}
+   for(let i=0;i<3;i++){lpBox(F,x0+33+i*44,top+16,2,34+i*10,2,"#8a93a8",3.4);
+    lpSphere(F,x0+34+i*44,top+62+i*10,12,"#d8e4d0",4,17);
+    lpSphere(F,x0+34+i*44,top+58+i*10,7,"#b9c4a8",4.1,10);}
+   lpSphere(F,x0+W*.72,bot-20*sc,10,"#e8dcc0",4,8); /* skull */
+   lpSphere(F,x0+W*.69,bot-22*sc,2.6,"#241626",4.1);
+   lpSphere(F,x0+W*.75,bot-22*sc,2.6,"#241626",4.1);}
   else if(kind==="dollhouse"){
    lpBox(F,x0+22,bot-96*sc,64,72*sc,10,"#f6a5bb",4,"panels");
    lpCone(F,x0+54,bot-96*sc,40,26*sc,"#c9184a",4.2);
@@ -1198,6 +1293,8 @@ function lpRoomShell(q,kind){
   lpBox(F,x0+26,bot-44*sc,10,32*sc,8,"#7e8a99",3.8,"metal");
   lpBox(F,x0+Math.min(100,W*.5),bot-44*sc,10,32*sc,8,"#7e8a99",3.8,"metal");
   lpBox(F,x0+34,bot-70*sc,Math.min(58,W*.3),12,10,"#c8d4e4",4.2,"quilt");
+  lpBox(F,x0+18,bot-46*sc,Math.min(110,W*.5),4,12,"#5b6d84",4.15,"metal");
+  if(LP.det)lpGlowFace(F,x0+W*.3,top+52,64,1.05,"150,200,255");
   for(let i=0;i<5;i++)lpBox(F,x0+10+i*11,bot-84*sc,7,30*sc,6,"#aeb8c4",3.6,"metal");
   for(let r2=0;r2<3;r2++)for(let c2=0;c2<3;c2++){ /* mesh drawer bank */
    lpBox(F,x0+Math.min(126,W-64)+c2*20,top+66*sc+r2*24*sc,18,21*sc,6,"#8a9ab5",3.4,"metal");
@@ -1218,6 +1315,9 @@ function lpRoomShell(q,kind){
   lpCyl(F,x0+W*.74,bot-66*sc,13,16,"#39424f",4.3);
   lpCyl(F,x0+W*.84,bot-66*sc,10,12,"#7e8a99",4.3);
   lpCone(F,x0+W*.74,bot-84*sc,7,12,"#ffc857",4.5);
+  lpBox(F,x0+W*.7,bot-52*sc,W*.16,30*sc,5,"#2c1c14",4.15);
+  lpBox(F,x0+W*.72,bot-48*sc,W*.12,20*sc,4,"#ff7b3d",4.2);
+  for(let i=0;i<3;i++)lpSphere(F,x0+W*(.7+i*.07),bot-58*sc,2.6,"#c9a86a",4.25);
   for(let i=0;i<3;i++){lpSphere(F,x0+W*(.68+i*.09),top+44,9,"#5b6675",1.4,11);
    lpBox(F,x0+W*(.68+i*.09)-1.5,top+20,3,14,2,"#39424f",1.35);} /* hanging pans */
  }else if(kind==="storage"||kind==="shop"||kind==="shaft"){
@@ -1226,7 +1326,11 @@ function lpRoomShell(q,kind){
    lpTexQuad(F,x0+W*.3,top+16,W*.4,H*.72,1.2,"metal","#39424f");
    lpBox(F,x0+W*.44,top+30,W*.12,H*.5,6,"#232a3d",1.4,"metal");
    lpSphere(F,x0+W/2,top+34,10,"#e8c15a",1.6);
-   for(let i=0;i<4;i++)lpBox(F,x0+W*.34,top+52+i*30,W*.32,3,3,"#7e8a99",1.5);}
+   for(let i=0;i<4;i++)lpBox(F,x0+W*.34,top+52+i*30,W*.32,3,3,"#7e8a99",1.5);
+   lpBox(F,x0+W*.36,bot-96*sc,W*.28,84*sc,10,"#4a3a5e",2.2,"metal");
+   lpBox(F,x0+W*.485,bot-96*sc,3,84*sc,4,"#e8c15a",2.4);
+   lpBox(F,x0+W*.4,bot-88*sc,W*.2,26*sc,4,"#ffe9b8",2.35);
+   if(LP.det)lpGlowFace(F,x0+W/2,bot-80*sc,52,2.1);}
   else{
    lpShelf(F,x0+14,bot-24*sc,Math.min(120,W*.55),86*sc,3.6,kind==="shop"?"jars":"books");
    lpBox(F,x0+W-96,bot-58*sc,52,46*sc,12,"#a67c52",4.4,"wood");
@@ -1239,13 +1343,12 @@ function lpRoomShell(q,kind){
     for(const f of tmp)F.push(f);
     lpDesk(F,x0+W*.42,bot-24*sc,Math.min(120,W*.4),42*sc,4.6);}}
  }else{ /* guest / luxury / bunk / default */
-  lpWindow(F,winX,top+14,46,54,1.2,night,false);
+  lpWindow(F,winX,top+12,54,62,1.2,night,false);
   lpPicture(F,x0+18,top+18,28,36,1.2,true);
   if(W>150)lpPicture(F,x0+Math.min(120,W-76),top+18,28,36,1.2,true);
   const tmp=[];lpSpriteInto(tmp,"ac-unit",x0+Math.min(124,W-70),top+6,34,20);
   for(const f of tmp)F.push(f);
-  const tmp2=[];lpSpriteInto(tmp2,"ceiling-fan",x0+W*.36,top,44,30);
-  for(const f of tmp2)F.push(f);
+  lpShelf(F,x0+W*.4,top+58,54,24,1.25,"jars");
   if(span>=2){ /* second segment: armchair + TV module, discrete */
    lpSofa(F,x0+190+16,bot-40*sc,64,56*sc,4.4,"#8e2a4a",true);
    const tmp3=[];lpSpriteInto(tmp3,"tv-stand",x0+190+92,bot-78*sc,62,52);
@@ -1260,7 +1363,16 @@ function lpRoomShell(q,kind){
  }
  lpShadow(x0+W*.3,bot-12*sc,Math.min(W*.4,150));
  lpShadow(x0+W*.72,bot-12*sc,Math.min(W*.4,150));
- lpRender(L);lpRender(F);
+ lpRender(L);
+ if(LP.det){ /* ambient occlusion: cornice + floor-back shadow */
+  let ag=ctx.createLinearGradient(0,top+10*sc,0,top+34*sc);
+  ag.addColorStop(0,"rgba(10,4,22,.34)");ag.addColorStop(1,"rgba(10,4,22,0)");
+  ctx.fillStyle=ag;ctx.fillRect(x0,top+10*sc,W,24*sc);
+  ag=ctx.createLinearGradient(0,floorY-16*sc,0,floorY+20*sc);
+  ag.addColorStop(0,"rgba(10,4,22,0)");ag.addColorStop(.45,"rgba(10,4,22,.30)");
+  ag.addColorStop(1,"rgba(10,4,22,0)");
+  ctx.fillStyle=ag;ctx.fillRect(x0,floorY-16*sc,W,36*sc);}
+ lpRender(F);
  if(LP.det&&!boarded){ /* warm glow pools + vignette grading */
   for(const gx of[.22,.5,.78]){const px=x0+W*gx,py=top+H*.34;
    const g=ctx.createRadialGradient(px,py,0,px,py,W*.34);
@@ -1273,15 +1385,38 @@ function lpRoomShell(q,kind){
   for(const d of[0,1]){const eg=ctx.createLinearGradient(d?x1:x0,0,d?x1-W*.14:x0+W*.14,0);
    eg.addColorStop(0,"rgba(8,3,18,.30)");eg.addColorStop(1,"rgba(8,3,18,0)");
    ctx.fillStyle=eg;ctx.fillRect(x0,top,W,H);}}
- if(!boarded&&(kind==="lobby"||kind==="relax"||kind==="guest"||kind==="luxury"||kind==="bunk"||dark===false))
+ if(!boarded&&["lobby","relax","guest","luxury","bunk","dining"].includes(kind)){
   lpStringLights(L,x0+14,x1-14,top+16*sc,6,seed);
-  if(LP.det&&W>260)lpStringLights(L,x0+30,x1-30,top+34*sc,6,seed+2);
+  if(LP.det&&(kind==="lobby"||kind==="relax")&&W>500)
+   lpStringLights(L,x0+40,x1-40,top+36*sc,6,seed+2);}
  if(boarded){ctx.fillStyle="rgba(8,10,22,.4)";ctx.fillRect(x0,top,W,H);}
  ctx.restore();
  ctx.strokeStyle="#c0273d";ctx.lineWidth=3;ctx.strokeRect(x0+1.5,top+1.5,W-3,H-3);
  ctx.strokeStyle="rgba(244,197,66,.85)";ctx.lineWidth=1.2;
  ctx.strokeRect(x0+4,top+4,W-8,H-8);
  return 2;}
+/* room bake cache: each kind/size/night/seed room renders once
+   at 2x supersample, then drawImage (scene-cache refreshes and
+   camera moves stop re-filling thousands of facets) */
+const lpBakeCache=new Map();
+function lpRoomShell(q,kind){
+ kind=kind||"guest";
+ if(!lpCanBake())return lpRoomShellDraw(q,kind);
+ const night=typeof S!=="undefined"&&S&&S.phase==="night";
+ const det=(typeof perfLite!=="undefined"&&perfLite>=2)?0:1;
+ const seed=Math.abs(Math.round(q.x/190)*7+Math.round(q.y/190)*3);
+ const key=kind+"|"+Math.round(q.w)+"|"+Math.round(q.h)+"|"+(night?1:0)+"|"+seed+"|"+det;
+ let cv=lpBakeCache.get(key);
+ if(!cv){try{cv=document.createElement("canvas");
+   cv.width=Math.ceil(q.w*2);cv.height=Math.ceil(q.h*2);
+   const g=cv.getContext("2d");
+   g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+   const real=ctx;ctx=g;g.scale(2,2);g.translate(-q.x,-q.y);
+   try{lpRoomShellDraw(q,kind);}finally{ctx=real;}
+   if(lpBakeCache.size>47)lpBakeCache.delete(lpBakeCache.keys().next().value);
+   lpBakeCache.set(key,cv);}
+  catch(e){return lpRoomShellDraw(q,kind);}}
+ ctx.drawImage(cv,q.x,q.y,q.w,q.h);return 2;}
 /* run lpSprite builders into a face list instead of the canvas:
    temporarily swap ctx with a recorder for shadow/glow/text */
 function lpSpriteInto(L,name,x,y,w,h){
@@ -1622,11 +1757,11 @@ function picCfg(name){
   bottom:"#2c3a5e",shoes:"#241a12",eye:"#241a12",expr:"happy",acc:""};
  const n=name;
  if(n.indexOf("caretaker")===0){Object.assign(c,{skin:"#b9c4a8",hair:"#14101f",
-   top:"#1d2440",bottom:"#141824",shoes:"#0d0d14",eye:"#e30613",
+   top:"#1d2440",bottom:"#141824",shoes:"#0d0d14",eye:"#8e1f30",
    expr:n==="caretaker-terrified"?"scared":"stern",acc:"caretaker"});}
  else if(n==="monster-ghost-maid")Object.assign(c,{acc:"ghost",expr:"happy"});
  else if(n==="monster-vampire-bellhop")Object.assign(c,{skin:"#f4e8dc",hair:"#14101f",
-   top:"#c1272d",bottom:"#1c1426",eye:"#e30613",expr:"grin",acc:"bellhop"});
+   top:"#c1272d",bottom:"#1c1426",eye:"#8e1f30",expr:"grin",acc:"bellhop"});
  else if(n==="guest-influencer"||n==="boss-influencer")Object.assign(c,
   {skin:"#ffd9c2",hair:"#ff8fc7",hairStyle:"long",top:"#1c1426",bottom:"#ff6fa5",
    shoes:"#ffffff",expr:"wink",acc:"influencer"});
