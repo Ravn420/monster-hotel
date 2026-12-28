@@ -808,3 +808,109 @@ reg('ac-unit', 52, 30, lambda cv: (
     [box(cv, 7, 12 + i * 5.4, 38, 2.6, 4, '#8a9ab5') for i in range(3)],
     sphere(cv, 44, 8, 2, '#3ee6c4')))
 reg('dresser-chair', 40, 58, chair(40, 58, '#2c3a5e'))
+
+# ---- a6: basement claim sprites + pose overlays (kill procedural remnants) ----
+def _drawer_bank(w, h):
+    def f(cv):
+        soft_shadow(cv, w/2, h-1, w*.46, 4, 100)
+        box(cv, 2, 2, w-4, h-4, 12, '#c8d6e2', 'metal')
+        cols, rows, gap = 3, 3, 4
+        dw = (w - gap*(cols+1) - 4)/cols; dh = (h - gap*(rows+1) - 4)/rows
+        for r in range(rows):
+            for c in range(cols):
+                dx = 4 + gap + c*(dw+gap); dy = 4 + gap + r*(dh+gap)
+                box(cv, dx, dy, dw, dh, 5, '#8ea6ba' if (r+c) % 2 else '#a9bfd2', 'metal', seed=r*3+c)
+                box(cv, dx+dw/2-9, dy+dh/2-1.6, 18, 3.2, 3, '#33465c')
+                box(cv, dx+3, dy+3, 11, 4.4, 2, '#f4f1e6')
+        for i in range(5):
+            sphere(cv, 12+i*(w-24)/4, h-3, 8, '#e8f6ff', ry=2.6)
+    return f
+reg('cold-drawer-bank', 112, 88, _drawer_bank(112, 88))
+reg('gurney', 104, 64, lambda cv: (
+    soft_shadow(cv, 52, 62, 46, 4, 100),
+    box(cv, 14, 34, 6, 24, 4, '#e8edf2', 'metal'), box(cv, 84, 34, 6, 24, 4, '#e8edf2', 'metal'),
+    box(cv, 14, 46, 76, 4, 4, '#c8d6e2', 'metal'),
+    sphere(cv, 17, 60, 5, '#2b3542'), sphere(cv, 87, 60, 5, '#2b3542'),
+    box(cv, 2, 26, 100, 7, 10, '#aebfd0', 'metal'),
+    sphere(cv, 52, 25, 47, '#eef2f5', ry=11), sphere(cv, 24, 20, 13, '#f7fafc', ry=8),
+    sphere(cv, 84, 23, 9, '#e2eaf2', ry=6)))
+reg('exam-table', 132, 68, lambda cv: (
+    soft_shadow(cv, 66, 66, 58, 4, 100),
+    box(cv, 16, 30, 9, 36, 6, '#33506e', 'metal'), box(cv, 107, 30, 9, 36, 6, '#33506e', 'metal'),
+    box(cv, 16, 54, 100, 5, 5, '#33506e', 'metal'),
+    box(cv, 2, 22, 128, 8, 12, '#46688c', 'metal'),
+    sphere(cv, 66, 21, 60, '#eef2f5', ry=12), sphere(cv, 34, 15, 16, '#f7fafc', ry=9),
+    box(cv, 8, 28, 116, 18, 6, '#e2eaf2', 'quilt')))
+reg('instrument-tray', 40, 62, lambda cv: (
+    soft_shadow(cv, 20, 60, 15, 3.4, 90),
+    cyl(cv, 20, 60, 2.2, 38, '#aebfd0'),
+    box(cv, 2, 14, 36, 7, 8, '#c8d6e2', 'metal'),
+    box(cv, 7, 10, 10, 2.6, 2, '#5d7288'), box(cv, 22, 9, 11, 2.6, 2, '#5d7288'),
+    box(cv, 27, 2, 7, 10, 3, '#7fd4c1', 'metal')))
+reg('sink-unit', 62, 96, lambda cv: (
+    soft_shadow(cv, 31, 94, 27, 4, 90),
+    box(cv, 0, 16, 62, 5, 6, '#46688c', 'metal'),
+    [soul_jar(cv, 12+i*19, 10, 5.6, c, '#f4fbff') for i, c in enumerate(['#8fe8d8', '#a9e6ff', '#ffd76a'])],
+    box(cv, 3, 52, 56, 42, 10, '#3d5875', 'metal'),
+    box(cv, 8, 60, 21, 28, 5, '#2e435c', 'panels'), box(cv, 33, 60, 21, 28, 5, '#2e435c', 'panels'),
+    box(cv, 0, 45, 62, 8, 11, '#c8d6e2', 'metal'),
+    sphere(cv, 31, 49, 17, '#8ea6ba', ry=3.6),
+    cyl(cv, 31, 45, 2.4, 14, '#e8edf2'), box(cv, 31, 29, 11, 3.4, 3, '#e8edf2', 'metal')))
+reg('clipboard', 30, 42, lambda cv: (
+    box(cv, 2, 4, 26, 36, 4, '#6b4a2f', 'wood'),
+    box(cv, 5, 9, 20, 28, 3, '#f4f1e6', 'panels'),
+    box(cv, 10, 1, 10, 7, 3, '#8d99b8', 'metal'),
+    [box(cv, 8, 15+i*6, 14-(i % 2)*5, 1.8, 1, '#8a94a4') for i in range(4)]))
+reg('morgue-lamp', 64, 64, lambda cv: (
+    glow(cv, 32, 30, 34, (255, 214, 140), 95),
+    cyl(cv, 32, 16, 1.8, 16, '#2b3542'),
+    cone(cv, 32, 34, 17, 18, '#e8edf2'),
+    sphere(cv, 32, 35, 11, '#ffe6a3', ry=4),
+    quad(cv, [(18, 36), (46, 36), (62, 64), (2, 64)], '#ffdc96')))
+reg('storage-unit', 92, 92, lambda cv: (
+    soft_shadow(cv, 46, 90, 42, 4, 95),
+    box(cv, 3, 3, 86, 87, 12, '#6e4f30', 'wood'),
+    [box(cv, 8, 10+i*27, 76, 4, 8, '#4a3423', 'wood') for i in range(3)],
+    [box(cv, 12+(i % 3)*25, 16+(i//3)*27, 19, 17, 9, c, 'wood', seed=i)
+     for i, c in enumerate(['#a97c50', '#8a6238', '#b56576', '#6aa8d8', '#c9a86a', '#7a9e7e', '#a97c50', '#8a6238'])],
+    [sphere(cv, 20+i*24, 12, 5, '#e8c15a', ry=6) for i in range(3)]))
+def _meat(cv, cx, cy, w, h):
+    sphere(cv, cx, cy, w/2, '#c65b6b', ry=h/2)
+    sphere(cv, cx-w*.12, cy-h*.14, w*.3, '#e08a96', ry=h*.16)
+    sphere(cv, cx, cy-h/2-3, 4.4, '#f2ead8', ry=3.2)
+reg('meat-rail', 112, 64, lambda cv: (
+    box(cv, 2, 6, 108, 4, 4, '#4a4a52', 'metal'),
+    [_meat(cv, 20+i*36, 40, 27, 36) for i in range(3)]))
+reg('chopping-block', 142, 68, lambda cv: (
+    soft_shadow(cv, 71, 66, 66, 4, 100),
+    box(cv, 14, 34, 10, 32, 8, '#6f4a26', 'wood'), box(cv, 118, 34, 10, 32, 8, '#6f4a26', 'wood'),
+    box(cv, 18, 54, 106, 5, 6, '#6f4a26', 'wood'),
+    box(cv, 51, 42, 40, 20, 9, '#8a6238', 'wood'),
+    box(cv, 2, 20, 138, 14, 14, '#b07a3f', 'wood'),
+    box(cv, 6, 20, 130, 5, 8, '#c99a5e', 'wood'),
+    _meat(cv, 62, 13, 72, 19)))
+reg('mincer', 44, 78, lambda cv: (
+    soft_shadow(cv, 22, 76, 18, 3.6, 90),
+    box(cv, 11, 30, 22, 42, 10, '#8d99b8', 'metal'),
+    cone(cv, 22, 32, 15, 16, '#5d6a80'),
+    box(cv, 32, 40, 12, 3.4, 3, '#39445f', 'metal'),
+    sphere(cv, 45, 39, 3.6, '#33465c')))
+reg('cleaver-rack', 46, 64, lambda cv: (
+    box(cv, 4, 4, 38, 56, 5, '#6e4f30', 'wood'),
+    [box(cv, 12, 12+i*22, 24, 15, 3, '#c8d2dc', 'metal', seed=i) for i in range(2)],
+    [box(cv, 8, 16+i*22, 10, 4, 3, '#5a4632', 'wood') for i in range(2)]))
+reg('pose-cocoon', 56, 96, lambda cv: (
+    sphere(cv, 28, 48, 23, '#e9e4d8', ry=44),
+    sphere(cv, 28, 30, 18, '#f4efe2', ry=26),
+    [box(cv, 8, 18+i*13, 40, 2.6, 2, '#b9b09a') for i in range(6)]))
+reg('pose-web', 84, 110, cobweb(84, 110))
+reg('pose-bat', 72, 48, lambda cv: (
+    tri(cv, [(36, 22), (2, 6), (12, 30)], '#2c1c3a'),
+    tri(cv, [(36, 22), (70, 6), (60, 30)], '#2c1c3a'),
+    sphere(cv, 36, 26, 13, '#3a2a4a', ry=15),
+    sphere(cv, 31, 22, 2.6, '#ff3b47'), sphere(cv, 41, 22, 2.6, '#ff3b47'),
+    cone(cv, 30, 14, 4, 9, '#3a2a4a'), cone(cv, 42, 14, 4, 9, '#3a2a4a')))
+reg('pose-blanket', 96, 40, lambda cv: (
+    box(cv, 3, 10, 90, 27, 10, '#b56576', 'quilt'),
+    box(cv, 3, 10, 90, 8, 6, '#d48a9c', 'quilt'),
+    sphere(cv, 16, 14, 13, '#f2e3c2', ry=8)))

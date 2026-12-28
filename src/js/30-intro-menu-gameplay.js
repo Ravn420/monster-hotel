@@ -101,7 +101,7 @@ function renderStartDesktop(focusSel){
    segRow("Music","music",[["true","🎵 On"],["false","🔇 Off"]])+"</div>"+
    '<div class="setSec"><h3>🎨 Quality &amp; speed</h3>'+
    segRow("Quality","quality",[["fast","⚡ Fast"],["balanced","✨ Balanced HD"],["hd","💎 HD"]])+
-   segRow("Graphics","graphics",[["cosy","🏨 Cosy v7.1 + v6 characters"]])+
+   segRow("Graphics","graphics",[["cosy","🏨 Low-Poly Dollhouse v8"]])+
    '<p class="setNote">🏨 <b>Jay\'s Cosy v7.1 is in</b> — his cosy rooms and furniture in the game: purple rooms with checker floors and red rugs, coffin doors, and big-headed smooth characters (you with horns, lantern and the giant gold key). Every room is taller/deeper now so everything fits inside it. The old 2D looks are gone — every mode uses these graphics. Art only — your save and custom creatures are never touched.</p>'+
    segRow("Game speed","speed",[["1","1×"],["2","2×"],["3","3×"]])+
    '<p class="setNote">⚙️ Settings has UI size, save data, backup and reset. Changing options never touches your saved motel.</p></div></section>';
@@ -16056,7 +16056,7 @@ function renderRoomMenu(){
    menu.innerHTML="";menu.hidden=true;lastBubbleLevel="root";return;
  }else if(roomMenuTab==="panel"){
    html=rmPop("","Room "+r.num+(r.repaired?" · "+kd.icon+" "+kd.label+(roomSpan(r)>1&&roomTier(r)?" · "+roomTierTxt(r):""):" · 🏚️ boarded up"),
-    '<img class="rmPreview" src="'+jay71Asset('rooms/'+jay71ShellFor(r.kind)[0])+'" alt="'+kd.label+' in Jay’s Cosy v7.1 style">'+
+    lpRoomPreviewHtml(r.kind)+
     '<div class="rmHint">'+roomStatusTxt(r)+"</div>"+
     (ghost?rmRow('data-rm-tab="haunt"',"👻","Haunting","creature orders · Scare / Hunt / Guard / Roam","","primary",""):"")+
     (!r.repaired?rmRow('data-rm-build-go="fix"',"🔨","Fix / build yours here","pick which of your rooms goes in this spot","","primary",""):"")+

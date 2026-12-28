@@ -61,7 +61,7 @@ def shell_tile(pal_key):
         quad(cv, [(x0, top), (x0 + W, top), (x0 + W, floor_y), (x0, floor_y)],
              P['wall'], 'stripes')
         # side-wall returns + corner AO
-        dep = 18
+        dep = 26
         quad(cv, [(x0, top), (x0 + dep, top + 9), (x0 + dep, floor_y),
                   (x0, floor_y)], shade(P['wall2'], .8))
         quad(cv, [(x0 + W - dep, top + 9), (x0 + W, top), (x0 + W, floor_y),
@@ -81,6 +81,11 @@ def shell_tile(pal_key):
         box(cv, x0, top + 11, W, 5, 8, shade(P['trim'], 1.3), 'wood')
         box(cv, x0, top, 10, floor_y - top, 8, P['trim'], 'wood')
         box(cv, x0 + W - 10, top, 10, floor_y - top, 8, P['trim'], 'wood')
+        # ceiling beams (depth) + skirting shadow line
+        for bx in (0.30, 0.52, 0.74):
+            box(cv, x0 + W*bx - 4, top + 14, 8, 7, 12, shade(P['trim'], .82), 'wood')
+        for i in range(6):
+            cv.rect(x0, floor_y - 3 - i*1.6, W, 1.6, (8, 3, 18, int(64*(1-i/6))))
         # checker floor, perspective rows
         rows = [0.13, 0.15, 0.16, 0.17, 0.19, 0.20]
         ry = floor_y
@@ -115,6 +120,18 @@ def shell_tile(pal_key):
             cv.rect(x0, bot - i * 3, W, 3, (10, 4, 22, int(40 * (1 - t))))
         floor_pool(cv, x0 + W * .5, bot - 26, 86,
                    (150, 200, 255) if cold else (255, 196, 120), 44)
+        # floor perspective gradient (far darker, near warmer)
+        for i in range(14):
+            t = i / 14
+            cv.rect(x0, floor_y + t*(bot-floor_y), W, (bot-floor_y)/14 + 1,
+                    (16, 8, 34, int(58*(1-t))) if t < .5 else (255, 190, 120, int(26*(t-.5)*2)))
+        # window light shaft (day warm / night cool) + string-light bokeh
+        shaft = (170, 205, 255, 34) if ('night' in pal_key or pal_key in ('dark','crawl','morgue')) else (255, 214, 150, 42)
+        cv.poly([(x0+W*.58, top+18), (x0+W*.82, top+18),
+                 (x0+W*.96, bot-8), (x0+W*.62, bot-8)], shaft)
+        for i, (bx, by, br) in enumerate([(0.18,0.16,7),(0.42,0.11,5),(0.66,0.15,8),(0.86,0.10,5)]):
+            glow(cv, x0+W*bx, top+H*by, br*2.2, (255, 205, 130), 38)
+            sphere(cv, x0+W*bx, top+H*by, 1.6, '#ffe9b8')
         vignette_grade(cv, x0, top, W, H,
                        warm=(150, 200, 255) if cold else (255, 176, 96),
                        strength=.55 if cold else 1.18)

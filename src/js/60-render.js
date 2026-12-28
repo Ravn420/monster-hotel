@@ -202,7 +202,7 @@ function drawStorageRoom(){
  for(let u=0;u<units;u++){const ux=q.x+u*BASE_SQ,storY=q.y+q.h-10;
   const _su=baseItem("storage","storageUnit"+u,"📦 Storage shelves",{x:ux+12,y:storY-92,w:BASE_SQ-24,h:92});
   itemSave(_su);
-  jay71Sprite("furniture-bookshelf",ux+12,storY-92,BASE_SQ-24,92,false,true);
+  if(lpSprite("furniture-storage-unit",ux+12,storY-92,BASE_SQ-24,92)){ctx.restore();continue;}
   ctx.fillStyle="rgba(51,38,26,.25)";rr(ux+12,storY-92,BASE_SQ-24,92,6);ctx.fill();
   ctx.strokeStyle="#57402a";ctx.lineWidth=2.2;rr(ux+12,storY-92,BASE_SQ-24,92,6);ctx.stroke();
   for(const sy of[storY-62,storY-32]){ctx.fillStyle="#4a3423";ctx.fillRect(ux+16,sy,BASE_SQ-32,5);}
@@ -267,6 +267,14 @@ function drawMorgueBlock(){
  const bank=(x,y,w,h,cols,rows,occ,name)=>{
   const _c=name?baseItem("morgue",name,"❄️ Cold drawer bank",{x:x,y:y,w:w,h:h}):null;
   if(_c){itemSave(_c);}
+  if(lpSprite("furniture-cold-drawer-bank",x,y,w,h)){
+   /* occupied drawers: open-drawer marker + toe-tag feet, info preserved */
+   const gap=4,dw=(w-gap*(cols+1))/cols,dh=(h-gap*(rows+1))/rows;let o2=occ;
+   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(o2<=0)break;o2--;
+    const dx=x+gap+c*(dw+gap),dy=y+gap+r*(dh+gap);
+    ctx.fillStyle="rgba(20,34,50,.88)";rr(dx+2,dy+2,dw-4,dh-4,3);ctx.fill();
+    feet(dx+dw/2,dy+dh/2,Math.min(dw,dh)*.92);}
+   if(_c)ctx.restore();return Math.max(0,occ-cols*rows);}
   ctx.fillStyle="rgba(0,0,0,.35)";rr(x+3,y+4,w,h,6);ctx.fill();
   ctx.fillStyle="#d9e4ee";rr(x,y,w,h,6);ctx.fill();
   oniInk(2.2);ctx.stroke();
@@ -295,6 +303,7 @@ function drawMorgueBlock(){
  const lamp=(cx,coneBot,coneHalf,big,name)=>{
   const _c=name?baseItem("morgue",name,"💡 Morgue lamp",{x:cx-coneHalf*.75,y:q.y+30,w:coneHalf*1.5,h:coneBot-q.y-30},{wall:true}):null;
   if(_c){itemSave(_c);}
+  if(lpSprite("furniture-morgue-lamp",cx-32,q.y+30,64,64)){if(_c)ctx.restore();return;}
   const domeY=q.y+(big?54:50),domeW=big?30:24;
   const gr=ctx.createLinearGradient(0,domeY,0,coneBot);
   gr.addColorStop(0,"rgba(255,214,140,.30)");gr.addColorStop(1,"rgba(255,214,140,.02)");
@@ -313,6 +322,7 @@ function drawMorgueBlock(){
  const gurney=(cx,baseY,w,sheet,name)=>{
   const _c=name?baseItem("morgue",name,"🛏️ Gurney",{x:cx-w/2,y:baseY-64,w:w,h:64}):null;
   if(_c){itemSave(_c);}
+  if(lpSprite("furniture-gurney",cx-w/2,baseY-64,w,64)){if(_c)ctx.restore();return;}
   ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(cx,baseY+3,w*.48,5,0,0,7);ctx.fill();
   ctx.strokeStyle="#e8edf2";ctx.lineWidth=3.4;ctx.lineCap="round";ctx.beginPath();
   ctx.moveTo(cx-w*.34,baseY-8);ctx.lineTo(cx+w*.30,baseY-38);
@@ -338,6 +348,7 @@ function drawMorgueBlock(){
  const examTable=(cx,baseY,w,name)=>{
   const _c=name?baseItem("morgue",name,"🩺 Examination table",{x:cx-w/2,y:baseY-68,w:w,h:68}):null;
   if(_c){itemSave(_c);}
+  if(lpSprite("furniture-exam-table",cx-w/2,baseY-68,w,68)){if(_c)ctx.restore();return;}
   ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(cx,baseY+3,w*.48,5,0,0,7);ctx.fill();
   ctx.fillStyle="#33506e";
   ctx.fillRect(cx-w*.40,baseY-40,8,40);ctx.fillRect(cx+w*.40-8,baseY-40,8,40);
@@ -359,6 +370,7 @@ function drawMorgueBlock(){
  const clipboard=(x,y,name)=>{
   const _c=name?baseItem("morgue",name,"📋 Clipboard",{x:x-2,y:y-4,w:30,h:42},{wall:true}):null;
   if(_c){itemSave(_c);}
+  if(lpSprite("furniture-clipboard",x-2,y-4,30,42)){if(_c)ctx.restore();return;}
   ctx.fillStyle="#6b4a2f";rr(x,y,26,36,3);ctx.fill();oniInk(1.8);ctx.stroke();
   ctx.fillStyle="#f4f1e6";rr(x+3,y+5,20,28,2);ctx.fill();
   ctx.fillStyle="#8d99b8";rr(x+8,y-2,10,7,2);ctx.fill();oniInk(1.2);ctx.stroke();
@@ -368,6 +380,7 @@ function drawMorgueBlock(){
  const trayStand=(x,baseY,name)=>{
   const _c=name?baseItem("morgue",name,"🧰 Instrument tray",{x:x-18,y:baseY-60,w:36,h:60}):null;
   if(_c){itemSave(_c);}
+  if(lpSprite("furniture-instrument-tray",x-20,baseY-62,40,62)){if(_c)ctx.restore();return;}
   ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(x,baseY+2,15,3.6,0,0,7);ctx.fill();
   ctx.strokeStyle="#aebfd0";ctx.lineWidth=3;ctx.beginPath();
   ctx.moveTo(x,baseY-2);ctx.lineTo(x,baseY-40);ctx.stroke();
@@ -379,6 +392,7 @@ function drawMorgueBlock(){
  const sinkUnit=(x,baseY,w,name)=>{
   const _c=name?baseItem("morgue",name,"🚰 Sink + specimen jars",{x:x-3,y:q.y+36,w:w+6,h:baseY-q.y-36}):null;
   if(_c){itemSave(_c);}
+  if(lpSprite("furniture-sink-unit",x,baseY-96,w,96)){if(_c)ctx.restore();return;}
   /* shelf with specimen jars above */
   ctx.fillStyle="#46688c";rr(x-2,q.y+52,w+4,5,2);ctx.fill();oniInk(1.4);ctx.stroke();
   const jarCols=["#7fd4c1","#a9e6ff","#ffd76a"];
@@ -503,6 +517,7 @@ function drawTableBlock(){
  const rail=(x0,x1,n,name)=>{
   const _c=name?baseItem("table",name,"🥩 Hanging meats rail",{x:x0-4,y:q.y+44,w:(x1-x0)+8,h:62},{wall:true}):null;
   if(_c){itemSave(_c);}
+  if(lpSprite("furniture-meat-rail",x0,q.y+44,x1-x0,62)){if(_c)ctx.restore();return;}
   ctx.strokeStyle="#4a4a52";ctx.lineWidth=3.6;ctx.lineCap="round";ctx.beginPath();
   ctx.moveTo(x0,q.y+52);ctx.lineTo(x1,q.y+52);ctx.stroke();ctx.lineCap="butt";
   for(let i=0;i<n;i++){
@@ -520,6 +535,9 @@ function drawTableBlock(){
   ctx.fillStyle="#33465c";ctx.beginPath();ctx.arc(33,-9,2.2,0,7);ctx.fill();
   ctx.restore();};
  const butcher=(cx,baseY)=>{
+  if(jayDraw("monster-franken-handyman",cx,baseY,118,false,0,busy?timeNow*2:null)){
+   const raise=busy?(REDUCED?.8:.8+.55*Math.sin(timeNow*7)):0;
+   cleaver(cx+34+raise*10,baseY-64-raise*30,busy?(-.9+raise*.7):.5);return;}
   /* legs + shoes */
   seg(cx-7,baseY-40,cx-9,baseY-4,10,"#3a4666");
   seg(cx+8,baseY-40,cx+11,baseY-4,10,"#33405c");
@@ -566,6 +584,7 @@ function drawTableBlock(){
   const _c=name?baseItem("table",name,"🔪 Chopping block",
    {x:cx-w/2-(_home?itemOff("base:table",name).dx:0),y:baseY-68,w:w,h:68}):null;
   if(_c){const _cc3=itemCenter(_c);rotSave(_cc3.x,_cc3.y,_c,_home?0:_c.dx,_c.dy);}
+  if(lpSprite("furniture-chopping-block",cx-w/2,baseY-68,w,68)){if(_c)ctx.restore();return;}
   ctx.fillStyle="rgba(0,0,0,.32)";ctx.beginPath();
   ctx.ellipse(cx,baseY+3,w*.52,5,0,0,7);ctx.fill();
   ctx.fillStyle="#6f4a26";
@@ -4805,7 +4824,7 @@ function renderDrawer(){
       '<div class="setRow"><span class="setLab">Music volume</span><input type="range" id="pcSetMusicVol" min="0" max="100" value="'+Math.round(SETTINGS.musicVol*100)+'" aria-label="Music volume"></div></div>'+
       '<div class="setSec"><h3>🎨 Quality &amp; speed</h3>'+
       segRow("Quality","quality",[["fast","⚡ Fast"],["balanced","✨ Balanced HD"],["hd","💎 HD"]])+
-   segRow("Graphics","graphics",[["cosy","🏨 Cosy v7.1 + v6 characters"]])+
+   segRow("Graphics","graphics",[["cosy","🏨 Low-Poly Dollhouse v8"]])+
    '<p class="setNote">🏨 <b>Jay\'s Cosy v7.1 is in</b> — his cosy rooms and furniture in the game: purple rooms with checker floors and red rugs, coffin doors, and big-headed smooth characters (you with horns, lantern and the giant gold key). Every room is taller/deeper now so everything fits inside it. The old 2D looks are gone — every mode uses these graphics. Art only — your save and custom creatures are never touched.</p>'+
       '<p class="setNote">Fast is smoothest on older phones (lower resolution, lightest detail). Balanced HD is the smart phone default: sharp near your screen\u2019s real pixels, with light detail and cached rooms keeping it smooth — it sharpens up by itself while frames stay fast, and only softens if the frame rate actually drops. HD is full native sharpness. The camera never shakes.</p>'+
       segRow("Game speed","speed",[["1","1×"],["2","2×"],["3","3×"]])+"</div>"+
@@ -5776,7 +5795,7 @@ function renderSettings(){const box=$("gmSettingsBody");
  '<p class="setNote">Spooky ambient pad, generated in the game. Sound and music start after your first tap.</p></div>'+
  '<div class="setSec"><h3>🎨 Quality &amp; speed</h3>'+
  segRow("Quality","quality",[["fast","⚡ Fast"],["balanced","✨ Balanced HD"],["hd","💎 HD"]])+
-   segRow("Graphics","graphics",[["cosy","🏨 Cosy v7.1 + v6 characters"]])+
+   segRow("Graphics","graphics",[["cosy","🏨 Low-Poly Dollhouse v8"]])+
    '<p class="setNote">🏨 <b>Jay\'s Cosy v7.1 is in</b> — his cosy rooms and furniture in the game: purple rooms with checker floors and red rugs, coffin doors, and big-headed smooth characters (you with horns, lantern and the giant gold key). Every room is taller/deeper now so everything fits inside it. The old 2D looks are gone — every mode uses these graphics. Art only — your save and custom creatures are never touched.</p>'+
  '<p class="setNote">Fast is smoothest on older phones (lower resolution, lightest detail). Balanced HD is the smart phone default: sharp near your screen\u2019s real pixels, with light detail and cached rooms keeping it smooth — it sharpens up by itself while frames stay fast, and only softens if the frame rate actually drops. HD is full native sharpness. The camera never shakes.</p>'+
  segRow("Game speed","speed",[["1","1×"],["2","2×"],["3","3×"]])+"</div>"+

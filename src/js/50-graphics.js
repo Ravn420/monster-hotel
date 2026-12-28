@@ -100,7 +100,7 @@ const jay71Cache=new Map();let jay71UseSeq=0;
 function jay71On(){return true;} /* v7.1 Cosy Hell always; no session fallback to old art */
 function jay71Fallback(reason){/* slow device: lightest detail, same v7.1+v6 art - never Hybrid/Classic */
  try{perfStep(2);}catch(e){} hybridSlowSince=0;hybridGraceUntil=performance.now()+9000;hybridInvalidate();
- try{gfxToast("⚡ Cosy v7.1 "+reason+" — lightest detail this session, same graphics. Your save is untouched.");}catch(e){}}
+ try{gfxToast("⚡ Low-Poly Dollhouse "+reason+" — lightest detail this session, same graphics. Your save is untouched.");}catch(e){}}
 function jay71Prune(){
  if(jay71Cache.size<=52)return;
  const es=[...jay71Cache.entries()].sort((a,b)=>a[1].used-b[1].used);
@@ -2438,10 +2438,35 @@ function jayDrawInner(name,x,y,h,flip,squash,walkPh){
  if(name.indexOf("prop-")===0)return lpSprite(name,x-h*.62,y-h,h*1.24,h,flip);
  if(name.indexOf("emote-")===0||name.indexOf("icon-")===0)return lpBubble(name,x,y,h);
  return lpCharacter(name,x,y,h,flip,squash,walkPh);}
-function jaySprHtml(name,px){const i=JAY_IDX[name];if(i==null)return "";
- const col=i%10,row=Math.floor(i/10);
- return '<span class="jaySpr'+(v6On()?" jaySprV6":"")+'" aria-hidden="true" style="width:'+px+'px;height:'+px+
-  'px;background-position:'+(col*100/9)+'% '+(row*100/8)+'%"></span>';}
+function lpAtlasHtml(key,px,cls){
+ const m=(typeof LP_ATLAS_META!=="undefined")&&LP_ATLAS_META[key];
+ if(!m||typeof LP_ATLAS_SRC==="undefined")return "";
+ const k=px/m[3],hgt=Math.round(m[4]*k);
+ return '<span class="'+(cls||"jaySpr")+'" aria-hidden="true" style="display:inline-block;width:'+px+'px;height:'+hgt+
+  'px;background-image:url('+LP_ATLAS_SRC[m[0]]+');background-repeat:no-repeat;background-size:'+
+  Math.round(2048*k)+'px auto;background-position:-'+Math.round(m[1]*k)+'px -'+Math.round(m[2]*k)+'px"></span>';}
+function jaySprHtml(name,px){
+ return lpAtlasHtml("char:"+name+":-1",px)||lpAtlasHtml("furn:"+name.replace(/^(furniture|prop)-/,""),px);}
+function lpRoomPreviewHtml(kind){
+ const night=typeof S!=="undefined"&&S&&S.phase==="night";
+ let pal="guest-day";
+ if(kind==="lobby"||kind==="relax"||kind==="dining")pal="lobby";
+ else if(kind==="boarded")pal="boarded";
+ else if(kind==="morgue"||kind==="freezer")pal="morgue";
+ else if(kind==="table"||kind==="kitchen")pal="kitchen";
+ else if(kind==="storage"||kind==="shaft")pal="storage";
+ else if(kind==="shop")pal="shop";
+ else if(kind==="crawl")pal="crawl";
+ else if(kind==="dollhouse")pal="dollhouse";
+ else if(kind==="lair")pal="lair";
+ else if(["coffin","wailing","trap","decoy","seance","worship","temple","security"].includes(kind))pal="dark";
+ else pal=night?"guest-night":"guest-day";
+ const room=kind==="relax"?"lobby":kind==="freezer"?"morgue":kind==="table"?"kitchen":
+  ["worship","temple"].includes(kind)?"seance":
+  ["coffin","wailing","trap","decoy"].includes(kind)?"dark":pal;
+ return '<span class="rmPreview" style="position:relative;display:block;overflow:hidden">'+
+  lpAtlasHtml("shell:"+pal,320,"lpPrevShell")+
+  '<span style="position:absolute;left:0;top:0">'+lpAtlasHtml("room:"+room,320,"lpPrevRoom")+"</span></span>";}
 function jayPick(list,seed){return list[Math.abs(seed|0)%list.length];}
 function jayGuestSprite(g){
  const id=Math.abs(g.id|0);
@@ -2536,34 +2561,21 @@ function drawJayProps(){
      "prop-door-open","prop-cleaning-cart","prop-reception-desk"],id),rx,fy,56);break;
   }}}
 function jayGalleryHtml(){
- const pretty=n=>n.replace(/^(guest|monster|boss|emote|prop|icon|room)-/,"")
+ const pretty=n=>n.replace(/^(guest|monster|boss|emote|prop|icon|room|furn|char|shell)-/,"")
   .replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase());
- const group=(title,names)=>'<h4 style="margin:12px 0 2px;color:#ffe9b8">'+title+'</h4><div class="jayGrid">'+
-  names.map(n=>'<figure>'+jaySprHtml(n,54)+'<figcaption>'+pretty(n)+'</figcaption></figure>').join("")+"</div>";
- const by=p=>JAY_NAMES.filter(n=>n.indexOf(p)===0);
- return '<p class="setNote"><b>Jay’s Cosy v7.1 is in the game now</b> — his 5 cosy rooms and 76 furniture pieces, purple rooms, checker floors, coffin doors and big-headed smooth characters (toggle Cosy v7.1 / Jay v6 / Hybrid v3 / Classic in 🎨 Graphics). Every room is taller and deeper so everything fits inside it. Hybrid v3.0 underneath it:  — The Jay platform design IS every room now — full strength, no shadow of 3D ghosted over the top — lobby and entrance too, with the detailed characters kept exactly as they are. A single room keeps its original platform; once a second room joins it, the joined room is the office image itself, one wide scene stretched across the whole room in the same dimensions as the office, never a repeated platform per square — and the office room itself is not changed at all. '+
-  'Switch it in ⚙️ Settings › 🎨 Graphics (Hybrid Low-Poly / Classic); if it ever runs slow it switches itself back to Classic so your phone stays smooth. Art only — your save is untouched.</p>'+
-  '<h4 style="margin:12px 0 2px;color:#ffe9b8">🏨 Jay v7.1 Cosy Hell rooms</h4><div class="jayRooms">'+
-  HYBRID_ENV.map(n=>'<figure><img class="jay71Room" src="'+jay71Asset('rooms/'+n)+'" alt="'+pretty(n)+'"><figcaption>'+pretty(n)+'</figcaption></figure>').join("")+"</div>"+
-  '<h4 style="margin:12px 0 2px;color:#ffe9b8">🛋️ Jay v7.1 furniture + props</h4><div class="jayGrid">'+
-  Object.keys(JAY71_BBOX).map(n=>'<figure><img class="jay71Spr" src="'+jay71Asset((n.indexOf("prop-")===0?"props/":"furniture/")+n)+'" alt="'+pretty(n)+
-   '"><figcaption>'+pretty(n)+'</figcaption></figure>').join("")+"</div>"+
-  '<p class="setNote">Jay sent this pack for the game and it is <b>in the game now</b> \u2014 '+
-  'including his <b>new NPC designs</b>: every guest, monster and boss redrawn to match your sinister caretaker. '+
-  'Guests wear Jay\u2019s cast (trucker, kid, streamer, inspector and friends), hired staff too, '+
-  'emote bubbles, the neon OPEN + VACANCY signs and the props sitting in your rooms are Jay\u2019s, '+
-  'and Face Off / Light Face avatars use his monsters and guests. Ella, your cooks, the Tall Servant, '+
-  'butler, front lady and every custom creature keep their own art.</p>'+
-  group("🧑 Caretaker",JAY_NAMES.slice(0,3))+
-  group("🧳 Guests",by("guest-"))+
-  group("👹 Monsters",by("monster-"))+
-  group("🕵️ Bosses",by("boss-"))+
-  group("💬 Emotes",by("emote-"))+
-  group("🕯️ Props",by("prop-"))+
+ const keys=Object.keys(typeof LP_ATLAS_META!=="undefined"?LP_ATLAS_META:{});
+ const group=(title,names)=>names.length?'<h4 style="margin:12px 0 2px;color:#ffe9b8">'+title+'</h4><div class="jayGrid">'+
+  names.map(n=>'<figure>'+lpAtlasHtml(n,54)+'<figcaption>'+pretty(n.split(":")[1]||n)+'</figcaption></figure>').join("")+"</div>":"";
+ const furn=keys.filter(n=>n.indexOf("furn:")===0);
+ const chars=keys.filter(n=>n.indexOf("char:")===0&&n.slice(-3)===":-1");
+ const shells=keys.filter(n=>n.indexOf("shell:")===0);
+ return '<p class="setNote"><b>Low-Poly Dollhouse v8 is in the game now</b> — '+
+  'pre-rendered low-poly mesh sprites (rooms, furniture, characters) in the front-facing '+
+  'Concept A dollhouse style: purple rooms, checker floors, coffin doors, string lights. '+
+  'Art only — your save is untouched.</p>'+
   '<h4 style="margin:12px 0 2px;color:#ffe9b8">🏨 Rooms</h4><div class="jayRooms">'+
-  JAY_ROOMS.map((n,i)=>'<figure><span class="jayRoomSpr" aria-hidden="true" style="background-position:'+
-   ((i%2)*100)+'% '+(Math.floor(i/2)*100)+'%"></span><figcaption>'+pretty(n)+'</figcaption></figure>').join("")+"</div>"+
-  group("⭐ UI icons",by("icon-"));}
+  shells.map(n=>'<figure>'+lpAtlasHtml(n,150)+'<figcaption>'+pretty(n.slice(6))+'</figcaption></figure>').join("")+"</div>"+
+  group("🛋️ Furniture + props",furn)+group("🧑 Cast",chars);}
 function drawEmote(x,y,icon,seed){
  const bob=REDUCED?0:Math.sin(timeNow*2.6+(seed||0))*2.2;
  const JAY_EMOTE={"❗":"emote-exclaim","❤️":"emote-heart","💨":"emote-sweat","😱":"emote-fear",
@@ -2637,9 +2649,63 @@ function drawGuestLabel(x,y,g,t,labelY){
  if(g.state==="trapped"){ctx.font="14px system-ui";ctx.fillText("⛓️",x-36,labelY+22);}
  if(g.state==="wrapped"){ctx.font="15px system-ui";ctx.fillText("🕸️💤",x,labelY-6);}
  ctx.textAlign="left";}
+/* a6 poses: atlas character transformed + pose overlay sprites,
+   replacing procedural pose art in normal play */
+function lpPoseDraw(x,y,g,opts){
+ if(!LP_ATLAS_READY)return false;
+ const sc=((opts&&opts.scale)||1)*((g.type==="kid"||g.isKid)?.66:1);
+ const h=CARETAKER_DIM.heightPx*sc,dir=g.dir||1,dead=g.state==="dead";
+ const name=jayGuestSprite(g);
+ const shadow=(w)=>{ctx.fillStyle="rgba(0,0,0,.42)";ctx.beginPath();
+  ctx.ellipse(x+2*sc,y+3*sc,w*sc,5.5*sc,0,0,7);ctx.fill();};
+ if(g.state==="wrapped"||g.bodyStage==="wrapped"||g.bodyStage==="spiderCarried"){
+  const sway=REDUCED?0:Math.sin(timeNow*1.4+g.id*2)*3;
+  ctx.strokeStyle="rgba(230,238,245,.85)";ctx.lineWidth=2.4;ctx.beginPath();
+  ctx.moveTo(x+sway,y-78*sc);ctx.lineTo(x+sway,y-(g.bodyStage==="spiderCarried"||g.grabbed?118:150)*sc);ctx.stroke();
+  lpAtlasDraw("furn:pose-cocoon",x+sway-28*sc,y-96*sc,56*sc,96*sc,false);
+  if(g.state==="wrapped")jayDraw(name,x+sway,y-52*sc,54*sc,dir<0,0,null);
+  if(!(opts&&opts.noLabel))drawGuestLabel(x,y,g,GUEST_TYPES[disguised(g)?"tourist":g.type],y-104*sc);
+  return true;}
+ if(g.asleep&&!dead){
+  const yy=y-BACK_LIFT;
+  ctx.save();ctx.translate(x-44*sc,yy-18*sc);ctx.rotate(-Math.PI/2+.06);
+  jayDraw(name,0,44*sc,h*.82,dir<0,0,null);ctx.restore();
+  lpAtlasDraw("furn:pose-blanket",x-30*sc,yy-40*sc,96*sc,40*sc,false);
+  ctx.textAlign="center";ctx.fillStyle="#cfe3ff";ctx.font="800 14px system-ui";
+  ctx.fillText("Z z",x+18*sc,yy-58*sc);ctx.textAlign="left";
+  if(!(opts&&opts.noLabel))drawGuestLabel(x,yy,g,GUEST_TYPES[disguised(g)?"tourist":g.type],yy-104*sc);
+  return true;}
+ if(dead||g.state==="fainted"){
+  if(g.bodyStage==="playerCarried"||g.bodyStage==="vampireCarried"||g.bodyStage==="hunterCarried"){
+   ctx.save();ctx.translate(x,y-86*sc);ctx.rotate(dir*-1.25);
+   jayDraw(name,0,52*sc,h*.9,dir<0,0,null);ctx.restore();return true;}
+  const boardY=g.bodyStage==="chopping"?-34*sc:0;
+  shadow(52);
+  ctx.save();ctx.translate(x-46*sc,y+boardY-8*sc);ctx.rotate(-Math.PI/2+.05);
+  if(dead)ctx.globalAlpha=.92;
+  jayDraw(name,0,50*sc,h*.9,dir<0,0,null);ctx.restore();
+  if(g.state==="fainted"&&!dead){ctx.font="15px system-ui";ctx.textAlign="center";
+   ctx.fillText("💫",x-38*sc,y+boardY-44*sc);ctx.textAlign="left";}
+  if(!(opts&&opts.noLabel))drawGuestLabel(x,y,g,GUEST_TYPES[disguised(g)?"tourist":g.type],y-76*sc);
+  return true;}
+ if(g.bodyStage==="playerCarried"||g.bodyStage==="vampireCarried"||g.bodyStage==="hunterCarried"){
+  ctx.save();ctx.translate(x,y-86*sc);ctx.rotate(dir*-1.25);
+  jayDraw(name,0,52*sc,h*.9,dir<0,0,null);ctx.restore();return true;}
+ if(g.bat&&(g.fear>50||g.state==="flee"||g.state==="fleeCore")){
+  const flap=REDUCED?0:Math.sin(timeNow*15+g.id)*6*sc;
+  lpAtlasDraw("furn:pose-bat",x-36*sc,y-118*sc+flap,72*sc,48*sc,dir<0);
+  return true;}
+ if(g.state==="trapped"||g.state==="atdoor"||g.state==="core"||g.state==="shopkeep"||g.state==="golemHeld"){
+  shadow(24);
+  jayDraw(name,x,y,h,dir<0,REDUCED?0:Math.sin(timeNow*1.8+g.id)*.015,null);
+  if(g.state==="trapped")lpAtlasDraw("furn:pose-web",x-42*sc,y-112*sc,84*sc,110*sc,false);
+  if(!(opts&&opts.noLabel))drawGuestLabel(x,y,g,GUEST_TYPES[disguised(g)?"tourist":g.type],y-122*sc);
+  return true;}
+ return false;}
 function drawPerson(x,y,g,opts){
  const dtype=disguised(g)?"tourist":g.type;
  const t=GUEST_TYPES[dtype],L=lookOf(g),dead=g.state==="dead",dir=g.dir||1;
+ if(lpPoseDraw(x,y,g,opts))return; /* a6 atlas poses */
  if(perfLite>=2&&camZoom<.38&&!guestInfoShown(g)){
   const sc=(opts&&opts.scale)||1;
   ctx.fillStyle="rgba(0,0,0,.4)";ctx.beginPath();ctx.ellipse(x+2*sc,y+3*sc,22*sc,5*sc,0,0,7);ctx.fill();
