@@ -167,6 +167,9 @@ def draw_char(cv, name, frame):
               taper=.84)
         quad(cv, [(cx - 20, ty - 50), (cx - 12, ty - 50),
                   (cx - 15, ty - 8), (cx - 21, ty - 8)], shade(c['top'], .8))
+        for fx, ff in ((-14, .86), (-6, 1.14), (7, .88), (15, 1.1)):
+            cv.line([(cx + fx, ty - 46), (cx + fx * 1.12, ty - 12)],
+                    shade(c['top'], ff, 120), 1.7)
         tri(cv, [(cx - 12, ty - 52), (cx, ty - 38), (cx - 2, ty - 52)], '#fff6e0')
         tri(cv, [(cx + 12, ty - 52), (cx + 2, ty - 52), (cx, ty - 38)], '#f2e3c2')
         for i in range(3):
@@ -229,6 +232,12 @@ def draw_char(cv, name, frame):
         for i in range(3):
             sphere(cv, cx - 15 + i * 9, hy - 24, 4.8,
                    shade(c['hair'], 1.55), ry=3.2)
+        for i in range(6):
+            hx0 = cx - 21 + i * 8.4
+            cv.line([(hx0, hy - 27), (hx0 + 3.4, hy - 13)],
+                    shade(c['hair'], 1.5, 130), 1.5)
+            cv.line([(hx0 + 3.4, hy - 27), (hx0 + 6.4, hy - 14)],
+                    shade(c['hair'], .72, 120), 1.3)
     if c['acc'] == 'bun':
         sphere(cv, cx, hy - 28, 10.4, c['hair'])
     if c['kind'] == 'pumpkin':
@@ -294,8 +303,10 @@ def draw_char(cv, name, frame):
         sphere(cv, cx, hy + 7, 4.4, '#241626')
     else:
         sphere(cv, cx, hy + 5.6, 3.4, shade(c['skin'], .9))
+    sphere(cv, cx, hy + 23, 15, shade(c['skin'], .88, 70), ry=7)
     for d in (-1, 1):
         sphere(cv, cx + d * 20, hy + 9.6, 6.2, '#ff9ec4', ry=3.8)
+        sphere(cv, cx + d * 24, hy + 15, 5, shade(c['skin'], .9, 80), ry=8)
     # mouth
     my = hy + (22 if c['expr'] == 'angry' else 12.4)
     mw = 5.6 if c['expr'] == 'scared' else 10.4
@@ -312,7 +323,11 @@ def draw_char(cv, name, frame):
         cyl(cv, cx, hy - 19, 19, 29, '#14101f')
         sphere(cv, cx, hy - 19, 29.6, '#1d1830', ry=5.8)
         box(cv, cx - 19, hy - 26, 38, 7, 4, '#7a2a9e')
-        sphere(cv, cx, hy - 36, 4.8, '#e8c15a')
+        sphere(cv, cx, hy - 22.6, 4.6, '#f2ecd8', ry=5)
+        sphere(cv, cx - 1.9, hy - 23.4, 1.3, '#241626')
+        sphere(cv, cx + 1.9, hy - 23.4, 1.3, '#241626')
+        box(cv, cx - 2.4, hy - 19.4, 4.8, 2.4, 2, '#d8c8a8')
+        sphere(cv, cx, hy - 40, 3.6, '#e8c15a')
     elif c['kind'] == 'witch':
         cone(cv, cx, hy - 15, 23, 42, '#241626')
         sphere(cv, cx, hy - 15, 27.6, '#2c1c3a', ry=5.8)

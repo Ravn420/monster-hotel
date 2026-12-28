@@ -6,16 +6,17 @@ Palettes mirror lpRoomPalette in 50-graphics.js.
 """
 import math
 from lpmesh import (box, prism, sphere, cyl, cone, quad, tri, shade,
-                    glow, soft_shadow, tex_overlay, gradient_poly)
+                    glow, soft_shadow, tex_overlay, gradient_poly,
+                    vignette_grade, floor_pool)
 import sprites_furniture as F
 from sprites_furniture import Shifted
 
 PALETTES = {
-    'guest-day': dict(wall='#6d439c', wall2='#4e2f7e', wains='#eed9b8',
-                      trim='#4e2f1a', floorA='#d8cfb8', floorB='#66759f',
+    'guest-day': dict(wall='#5e3790', wall2='#43256e', wains='#eed9b8',
+                      trim='#4e2f1a', floorA='#e9e0ca', floorB='#8b98b4',
                       rug='#a3132e'),
-    'guest-night': dict(wall='#4a2c74', wall2='#3a2160', wains='#eed9b8',
-                        trim='#4e2f1a', floorA='#d8cfb8', floorB='#66759f',
+    'guest-night': dict(wall='#402464', wall2='#3a2160', wains='#eed9b8',
+                        trim='#4e2f1a', floorA='#e9e0ca', floorB='#8b98b4',
                         rug='#a3132e'),
     'dark': dict(wall='#3d2462', wall2='#261740', wains='#eed9b8',
                  trim='#4e2f1a', floorA='#d8cfb8', floorB='#2c3a5e',
@@ -24,7 +25,7 @@ PALETTES = {
                    trim='#2c3a4a', floorA='#d8cfb8', floorB='#3a5a7a',
                    rug='#2c4a6e'),
     'dollhouse': dict(wall='#8a4a6e', wall2='#743a5c', wains='#eed9b8',
-                      trim='#4e2f1a', floorA='#d8cfb8', floorB='#66759f',
+                      trim='#4e2f1a', floorA='#e9e0ca', floorB='#8b98b4',
                       rug='#c94a7a'),
     'crawl': dict(wall='#1c1c2c', wall2='#141422', wains='#3a3a4a',
                   trim='#23233a', floorA='#5a5a66', floorB='#23233a',
@@ -33,19 +34,19 @@ PALETTES = {
                  trim='#3a3a4a', floorA='#d8d8e0', floorB='#4a4a5e',
                  rug='#6e1428'),
     'kitchen': dict(wall='#6e3a4a', wall2='#5a2c3c', wains='#eed9b8',
-                    trim='#4e2f1a', floorA='#d8cfb8', floorB='#66759f',
+                    trim='#4e2f1a', floorA='#e9e0ca', floorB='#8b98b4',
                     rug='#a3132e'),
     'storage': dict(wall='#4a3a2c', wall2='#3a2c20', wains='#8a7a5e',
-                    trim='#33241a', floorA='#c9bda6', floorB='#5e5648',
+                    trim='#33241a', floorA='#d3c6ae', floorB='#6e6455',
                     rug='#6e4a2c'),
     'shop': dict(wall='#2c5e5a', wall2='#214a46', wains='#eed9b8',
-                 trim='#4e2f1a', floorA='#d8cfb8', floorB='#66759f',
+                 trim='#4e2f1a', floorA='#e9e0ca', floorB='#8b98b4',
                  rug='#c9971f'),
     'boarded': dict(wall='#2a2138', wall2='#1e1830', wains='#4a4038',
                     trim='#33241a', floorA='#5a5a66', floorB='#2c3550',
                     rug='#3a2c3a'),
-    'lobby': dict(wall='#6d439c', wall2='#4e2f78', wains='#eed9b8',
-                  trim='#4e2f1a', floorA='#d8cfb8', floorB='#66759f',
+    'lobby': dict(wall='#5e3790', wall2='#43256e', wains='#eed9b8',
+                  trim='#4e2f1a', floorA='#e9e0ca', floorB='#8b98b4',
                   rug='#a3132e'),
 }
 
@@ -112,6 +113,11 @@ def shell_tile(pal_key):
         for i in range(12):
             t = i / 12
             cv.rect(x0, bot - i * 3, W, 3, (10, 4, 22, int(40 * (1 - t))))
+        floor_pool(cv, x0 + W * .5, bot - 26, 86,
+                   (150, 200, 255) if cold else (255, 196, 120), 44)
+        vignette_grade(cv, x0, top, W, H,
+                       warm=(150, 200, 255) if cold else (255, 176, 96),
+                       strength=.55 if cold else 1.18)
     return f
 
 
@@ -145,14 +151,11 @@ def overlay(kind):
             F.window(104, 84, night=True, devil=True)(Shifted(cv, x0 + 292, top + 10))
             F.picture(40, 50, True)(Shifted(cv, x0 + 248, top + 16))
             F.clock(40, 44)(Shifted(cv, x0 + 418, top + 16))
-            F.shelf(96, 44, 'jars')(Shifted(cv, x0 + 452, top + 26))
+            F.shelf(78, 40, 'jars')(Shifted(cv, x0 + 462, top + 28))
             F.key_rack(52, 62)(Shifted(cv, x0 + 740, top + 32))
-            F.picture(40, 50, False)(Shifted(cv, x0 + 118, top + 16))
-            F.shelf(110, 44, 'books')(Shifted(cv, x0 + 560, top + 22))
             F.plant(40, 62)(Shifted(cv, x0 + 20, bot - 72))
-            F.plant(42, 66, monster=True)(Shifted(cv, x0 + 796, bot - 76))
+            F.plant(38, 58)(Shifted(cv, x0 + 800, bot - 68))
             F.lamp(32, 72, '#c1272d')(Shifted(cv, x0 + 208, bot - 84))
-            F.SPRITES['luggage'][2](Shifted(cv, x0 + 638, bot - 60))
             F.string_lights(300, 36)(Shifted(cv, x0 + 40, top + 14))
             F.string_lights(300, 36)(Shifted(cv, x0 + 470, top + 14))
         elif kind == 'dining':
@@ -164,7 +167,6 @@ def overlay(kind):
             for i in range(3):
                 box(cv, x0 + inner / 2 - 23, top + 22 + i * 9, 46, 2.6, 2, '#e8c15a')
             F.plant(38, 58)(Shifted(cv, x0 + 6, bot - 66))
-            F.shelf(76, 40, 'jars')(Shifted(cv, x0 + inner - 96, top + 62))
             glow(cv, x0 + inner / 2, top + 52, 80, (255, 200, 120), 60)
         elif kind in ('seance', 'worship', 'temple'):
             F.window(56, 66, night=True)(Shifted(cv, x0 + 62, top + 12))
@@ -215,16 +217,16 @@ def overlay(kind):
             F.desk(96, 52)(Shifted(cv, x0 + 44, bot - 76))
         elif kind == 'dark':
             F.window(56, 66, night=True)(Shifted(cv, x0 + 62, top + 12))
-            F.picture(34, 44, True)(Shifted(cv, x0 + 118, top + 16))
-            F.shelf(68, 36, 'jars')(Shifted(cv, x0 + 104, top + 56))
-            box(cv, x0 + 8, top + 13, inner - 16, 2.6, 2, '#ff5470')
-            box(cv, x0 + 8, top + 18, inner - 16, 1.8, 2, '#3ee6c4')
+            F.shelf(56, 34, 'jars')(Shifted(cv, x0 + 122, top + 58))
+            glow(cv, x0 + inner / 2, top + 16, 92, (255, 84, 112), 62)
+            glow(cv, x0 + inner / 2, top + 20, 80, (62, 230, 196), 44)
+            box(cv, x0 + 8, top + 13, inner - 16, 2.6, 2, '#ff8fa3')
+            box(cv, x0 + 8, top + 18, inner - 16, 1.8, 2, '#8ff5e0')
             F.SPRITES['dresser'][2](Shifted(cv, x0 + 82, bot - 86))
             F.SPRITES['helltronic-computer'][2](Shifted(cv, x0 + 94, bot - 138))
             F.chair(40, 58, '#2c3a5e')(Shifted(cv, x0 + 90, bot - 58))
-            F.plant(38, 56, monster=True)(Shifted(cv, x0 + 136, bot - 64))
         elif kind == 'morgue':
-            F.shelf(80, 40, 'jars')(Shifted(cv, x0 + 54, top + 52))
+            F.shelf(66, 38, 'jars')(Shifted(cv, x0 + 60, top + 54))
             F.cobweb(44, 44)(Shifted(cv, x0 + 6, top + 12))
             F.window(50, 60, night=True)(Shifted(cv, x0 + 118, top + 12))
             box(cv, x0 + 16, bot - 60, 112, 14, 14, '#aeb8c4', 'metal')
@@ -241,12 +243,12 @@ def overlay(kind):
                         '#39424f')
             box(cv, x0 + 96, bot - 42, 46, 8, 10, '#7e8a99', 'metal')
             for i in range(3):
-                sphere(cv, x0 + 104 + i * 14, bot - 46, 4,
-                       ['#3ee6c4', '#b388ff', '#ff8fa3'][i], ry=6)
+                F.soul_jar(cv, x0 + 106 + i * 15, bot - 42, 4.6,
+                           ['#9fd8e8', '#c4b5fd', '#a7e8c8'][i], '#eaf6ff')
         elif kind == 'kitchen':
             F.window(56, 66)(Shifted(cv, x0 + 62, top + 12))
             F.picture(34, 44, True)(Shifted(cv, x0 + 140, top + 16))
-            F.shelf(78, 38, 'jars')(Shifted(cv, x0 + 108, top + 58))
+            F.shelf(64, 36, 'jars')(Shifted(cv, x0 + 114, top + 60))
             F.plant(38, 56)(Shifted(cv, x0 + 6, bot - 64))
             box(cv, x0 + 52, bot - 64, 64, 16, 14, '#8a6a4a', 'wood')
             box(cv, x0 + 58, bot - 48, 10, 36, 8, '#5d4030', 'wood')
@@ -266,9 +268,7 @@ def overlay(kind):
                 Shifted(cv, x0 + 12, bot - 116))
             box(cv, x0 + inner - 92, bot - 60, 52, 48, 12, '#a67c52', 'wood')
             box(cv, x0 + inner - 80, bot - 98, 40, 38, 10, '#b98a5e', 'wood')
-            for i in range(3):
-                box(cv, x0 + inner - 48, bot - 22 - i * 22, 38, 20, 10,
-                    ['#b98a5e', '#a67c52', '#c9a86a'][i], 'wood')
+            box(cv, x0 + inner - 48, bot - 22, 38, 20, 10, '#b98a5e', 'wood')
             F.plant(34, 52, monster=(kind == 'shop'))(
                 Shifted(cv, x0 + inner - 36, bot - 58))
             if kind == 'shop':
@@ -292,13 +292,9 @@ def overlay(kind):
             F.window(62, 72, night=night)(Shifted(cv, x0 + 62, top + 10))
             F.picture(34, 44, True)(Shifted(cv, x0 + 16, top + 16))
             F.SPRITES['ac-unit'][2](Shifted(cv, x0 + 124, top + 4))
-            F.shelf(62, 34, 'jars')(Shifted(cv, x0 + 120, top + 56))
-            F.SPRITES['luggage'][2](Shifted(cv, x0 + 118, bot - 58))
+            F.shelf(52, 32, 'jars')(Shifted(cv, x0 + 126, top + 58))
             F.plant(38, 58)(Shifted(cv, x0 + 4, bot - 68))
             F.lamp(30, 66)(Shifted(cv, x0 + 148, bot - 76))
-            for i in range(3):
-                box(cv, x0 + 32 + i * 3, bot - 18 - i * 7, 26 - i * 4, 7, 6,
-                    ['#c1272d', '#2e7d6b', '#e8a13a'][i], 'quilt')
             F.string_lights(150, 36)(Shifted(cv, x0 + 18, top + 12))
         # soft shadows under dressing
         soft_shadow(cv, x0 + inner * .3, bot - 10, min(inner * .36, 140), 5, 70)

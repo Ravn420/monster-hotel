@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline low-poly mesh sprite renderer (Concept A, v8.0 a4).
+"""Offline low-poly mesh sprite renderer (Concept A, v8.0 a5).
 
 Software renderer: meshes are vertices+faces (boxes/prisms/cones/
 cylinders/faceted spheres) with procedural painted textures,
@@ -180,7 +180,7 @@ def tex_overlay(cv, pts, tex, base, seed=0):
             x = x0 - (x0 % sw)
             i = 0
             while x < x1:
-                o.rect(x, y0, sw / 2, h, shade(base, 1.13, 70))
+                o.rect(x, y0, sw / 2, h, shade(base, 1.10, 52))
                 o.rect(x + sw - 1.6, y0, 1.6, h, shade(base, 0.72, 90))
                 x += sw; i += 1
             for gy in range(int(y0) + 9, int(y1), 26):
@@ -188,8 +188,8 @@ def tex_overlay(cv, pts, tex, base, seed=0):
                     ox = 13 if (gy // 26) % 2 else 0
                     o.poly([(gx + ox, gy - 5), (gx + ox + 3.4, gy),
                             (gx + ox, gy + 5), (gx + ox - 3.4, gy)],
-                           shade(base, 1.35, 80))
-                    o.ellipse(gx + ox, gy, 1.1, 1.1, shade(base, 1.6, 110))
+                           shade(base, 1.28, 48))
+                    o.ellipse(gx + ox, gy, 1.1, 1.1, shade(base, 1.45, 70))
         elif tex == 'wood':
             for i in range(int(h / 5) + 2):
                 yy = y0 + i * 5 + hash2(i, seed) * 2
@@ -387,3 +387,30 @@ def quad(cv, pts, col, tex=None, seed=0):
 
 def tri(cv, pts, col):
     gradient_poly(cv, pts, shade(col, 1.14), shade(col, 0.84))
+
+
+def vignette_grade(cv, x, y, w, h, warm=(255, 176, 96), strength=1.0):
+    """Warm colour grade + edge vignette baked over a room rect."""
+    # warm wash, stronger top-centre (lamp light), fading down
+    for i in range(14):
+        t = i / 14
+        cv.rect(x, y + h * t, w, h / 14 + 1,
+                warm + (int(20 * strength * (1 - t)),))
+    # vignette: darkened edges, soft steps
+    steps = 9
+    for i in range(steps):
+        t = i / steps
+        a = int(64 * strength * (1 - t) ** 2)
+        e = (w * 0.16) * t
+        cv.rect(x + e, y, w * 0.16 / steps + 1, h, (16, 6, 30, a))
+        cv.rect(x + w - e - w * 0.16 / steps - 1, y,
+                w * 0.16 / steps + 1, h, (16, 6, 30, a))
+        ev = (h * 0.14) * t
+        cv.rect(x, y + ev, w, h * 0.14 / steps + 1, (16, 6, 30, a))
+        cv.rect(x, y + h - ev - h * 0.14 / steps - 1, w,
+                h * 0.14 / steps + 1, (16, 6, 30, int(a * 1.25)))
+
+
+def floor_pool(cv, cx, cy, rx, rgb=(255, 196, 120), alpha=70):
+    """Elliptical light pool on the floor under a lamp/window."""
+    glow(cv, cx, cy, rx, rgb, alpha)

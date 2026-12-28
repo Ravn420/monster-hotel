@@ -142,9 +142,17 @@ def bed(w, h, blanket='#6d2a7a'):
         sphere(cv, w - 7, h - h * .49, 4.4, '#c9a86a')
         box(cv, 6, h - h * .42, w - 12, h * .34, 12, '#5d3a20', 'wood')  # frame
         box(cv, 8, h - h * .52, w - 16, h * .2, 12, '#f2e8d8', 'quilt')  # mattress
-        box(cv, 14, h - h * .58, 26, h * .2, 10, '#fff6e6', 'quilt')     # pillow
+        sphere(cv, 27, h - h * .52, 15, '#fff6e6', ry=h * .13)           # pillow
+        sphere(cv, 27, h - h * .55, 11, '#ffffff', ry=h * .09)
         box(cv, 30, h - h * .5, w - 40, h * .34, 13, blanket, 'quilt')   # blanket
+        for i in range(4):  # quilt fold ridges
+            fx = 38 + i * (w - 56) / 3
+            cv.line([(fx, h - h * .48), (fx - 3, h - h * .2)],
+                    shade(blanket, 1.4, 130), 1.6)
+            cv.line([(fx + 3, h - h * .48), (fx, h - h * .2)],
+                    shade(blanket, .68, 130), 1.4)
         box(cv, 30, h - h * .5, w - 40, 5, 13, shade(blanket, 1.35))     # fold
+        box(cv, w - 34, h - h * .5, 9, h * .34, 13, '#c1272d', 'quilt')  # throw
         box(cv, w - 26, h - h * .44, 14, h * .28, 13, shade(blanket, .8), 'quilt')
     return f
 
@@ -165,8 +173,20 @@ def sofa(w, h, col='#5e2568', arm=False):
             ax = 0 if d == 0 else w - 16
             box(cv, ax, h - h * .72, 16, h * .66, 13, shade(col, 1.02), 'quilt')
             cyl(cv, ax + 8, h - h * .66, 8, 6, shade(col, 1.22))
-        box(cv, 16, h - h * .8, 20, 20, 8, '#e8a13a', 'quilt', seed=7)   # pillows
-        box(cv, w - 38, h - h * .8, 20, 20, 8, '#c1272d', 'quilt', seed=8)
+        for i in range(n):  # cushion piping + tuft buttons
+            bx = 14 + i * cw
+            cv.line([(bx + 3, h - h * .85), (bx + cw - 7, h - h * .85)],
+                    shade(col, 1.45, 170), 1.3)
+            sphere(cv, bx + cw / 2 - 2, h - h * .66, 1.9, shade(col, .62))
+            cv.line([(bx + 4, h - h * .3), (bx + cw - 8, h - h * .3)],
+                    shade(col, .7, 150), 1.2)
+        quad(cv, [(18, h - h * .82), (38, h - h * .86), (40, h - h * .56),
+                  (20, h - h * .52)], '#d98e4a', 'quilt', seed=7)
+        quad(cv, [(w - 40, h - h * .86), (w - 20, h - h * .82),
+                  (w - 22, h - h * .52), (w - 42, h - h * .56)],
+             '#a83a44', 'quilt', seed=8)
+        sphere(cv, 29, h - h * .69, 2.2, shade('#e8a13a', .62))
+        sphere(cv, w - 31, h - h * .69, 2.2, shade('#c1272d', .62))
         for lx in (10, w - 16):
             box(cv, lx, h - 7, 6, 7, 5, '#3a2412', 'wood')
     return f
@@ -182,31 +202,70 @@ def wardrobe(w, h):
             box(cv, x, 14, w / 2 - 10, h - 30, 6, '#6e4526', 'wood', seed=d)
             box(cv, x + 5, 20, w / 2 - 20, h * .34, 4, '#7a4f2c', 'panels')
             box(cv, x + 5, h * .58, w / 2 - 20, h * .3, 4, '#7a4f2c', 'panels')
-        sphere(cv, w / 2 - 4, h * .52, 2.6, '#e8c15a')
-        sphere(cv, w / 2 + 4, h * .52, 2.6, '#e8c15a')
+        for d in (-1, 1):
+            cyl(cv, w / 2 + d * 4.4, h * .6, 1.7, h * .16, '#e8c15a')
+            sphere(cv, w / 2 + d * 4.4, h * .44, 2.2, '#c9a86a')
         box(cv, 4, h - 6, w - 8, 6, 10, '#4e2f1a', 'wood')
+        for fx in (7, w - 13):
+            box(cv, fx, h - 4, 6, 4, 7, '#33200f', 'wood')
     return f
+
+
+def soul_jar(cv, cx, base_y, r, tint='#9fd8e8', wisp='#eaf6ff', full=True):
+    """Glass soul jar: cork lid, translucent body, glowing ghost wisp."""
+    h = r * 2.5
+    soft_shadow(cv, cx, base_y, r * 1.05, max(2.4, r * .3), 90)
+    if full:
+        glow(cv, cx, base_y - h * .48, r * 2.1, (170, 200, 255), 52)
+    # glass body (alpha layers over whatever is behind)
+    cv.ellipse(cx, base_y - r * .62, r, r * 1.02, shade(tint, .82, 120))
+    cv.rect(cx - r, base_y - h + r * .55, r * 2, h - r * 1.15,
+            shade(tint, .92, 105))
+    cv.ellipse(cx, base_y - h + r * .55, r, r * .42, shade(tint, 1.12, 130))
+    if full:
+        # ghost wisp: pale blob head + tapering tail, tiny dark eyes
+        wy = base_y - h * .52
+        sphere(cv, cx, wy, r * .48, shade(wisp, .97), ry=r * .56)
+        tri(cv, [(cx - r * .46, wy + r * .3), (cx + r * .46, wy + r * .3),
+                 (cx, base_y - r * .28)], shade(wisp, .92))
+        sphere(cv, cx - r * .18, wy - r * .04, max(.8, r * .07), '#2c3550')
+        sphere(cv, cx + r * .18, wy - r * .04, max(.8, r * .07), '#2c3550')
+        glow(cv, cx, wy, r * 1.25, (210, 235, 255), 46)
+    # glass highlight streak + rim
+    cv.line([(cx - r * .62, base_y - h + r * .8),
+             (cx - r * .7, base_y - r * .8)], (255, 255, 255, 165), 1.7)
+    cv.line([(cx - r * .34, base_y - h + r * .72),
+             (cx - r * .4, base_y - r * 1.15)], (255, 255, 255, 90), 1.1)
+    cv.arc(cx, base_y - r * .62, r, r * 1.02, 20, 160,
+           shade(tint, 1.35, 190), 1.4)
+    # neck + cork lid with grain
+    box(cv, cx - r * .52, base_y - h - r * .08, r * 1.04, r * .34, 3,
+        shade(tint, 1.05, 150))
+    box(cv, cx - r * .46, base_y - h - r * .52, r * .92, r * .5, 3,
+        '#a67c52', 'wood')
+    box(cv, cx - r * .56, base_y - h - r * .62, r * 1.12, r * .2, 3,
+        '#8a6238', 'wood')
 
 
 def shelf(w, h, kind='books'):
     def f(cv):
         soft_shadow(cv, w / 2, h - 1, w * .46, 4, 80)
         box(cv, 0, 0, w, h, 9, '#4e2f1a', 'wood')
-        rows = 3
+        rows = 2 if kind == 'jars' else 3
         for r in range(rows):
             y = 5 + r * (h - 10) / rows
             rh = (h - 10) / rows
             box(cv, 4, y, w - 8, rh - 4, 6, '#2c1a10')
             if kind == 'jars':
-                n = max(3, int(w / 18))
-                cols = ['#3ee6c4', '#b388ff', '#ff8fa3', '#ffc857', '#7ac9ff']
+                n = max(2, int(w / 30))
+                tints = ['#9fd8e8', '#c4b5fd', '#a7e8c8', '#f5d9a8']
+                wisps = ['#eaf6ff', '#f0eaff', '#eafff2', '#fff4e0']
                 for i in range(n):
-                    cx = 12 + i * (w - 20) / max(1, n - 1)
-                    glow(cv, cx, y + rh - 12, 11, (190, 150, 255), 55)
-                    sphere(cv, cx, y + rh - 13, 6.4, cols[(i + r) % 5], ry=7.6)
-                    box(cv, cx - 3.4, y + rh - 23, 6.8, 4, 3, '#8a6a3a', 'wood')
-                    sphere(cv, cx - 1.8, y + rh - 14, 1.1, '#241626')
-                    sphere(cv, cx + 1.8, y + rh - 14, 1.1, '#241626')
+                    cx = w / 2 if n == 1 else 16 + i * (w - 32) / (n - 1)
+                    jr = max(3.2, min(8.6, (rh - 7) / 3.15))
+                    soul_jar(cv, cx, y + rh - 5, jr,
+                             tints[(i + r) % 4], wisps[(i + r) % 4],
+                             full=(i + r) % 4 != 3)
             else:
                 cols = ['#c1272d', '#2e7d6b', '#e8a13a', '#5b4a9e',
                         '#3a6ea8', '#b56576', '#7a4a26', '#8e2a4a']
@@ -219,6 +278,7 @@ def shelf(w, h, kind='books'):
                         cols[(i + r * 3) % len(cols)], seed=i)
                     box(cv, x + 1, y + rh - 5 - bh + 3, bw - 2, 2, 3, '#e8c15a')
                     x += bw + 1.6; i += 1
+            cv.rect(4, y + rh - 1, w - 8, 3, (10, 4, 22, 90))
             box(cv, 2, y + rh - 4, w - 4, 4, 8, '#6e4526', 'wood')
     return f
 
@@ -256,7 +316,15 @@ def desk(w, h):
             sphere(cv, x + (w - 20) / 6 - 3, h - h * .44, 2.4, '#e8c15a')
         box(cv, 0, h - h * .92, w, h * .13, 16, '#7a4f2c', 'wood')
         box(cv, w * .38, h - h * .99, 26, 5, 8, '#f2e3c2', 'panels')  # ledger
-        sphere(cv, w * .2, h - h * .95, 5, '#e8c15a', ry=4)            # bell
+        for i in range(3):
+            cv.line([(w * .38 + 4, h - h * .99 + 1.6 + i * 1.7),
+                     (w * .38 + 21, h - h * .99 + 1.6 + i * 1.7)],
+                    shade('#8a6a3a', 1, 190), .9)
+        sphere(cv, w * .2, h - h * .95, 5.4, '#e8c15a', ry=4.2)        # bell
+        sphere(cv, w * .2 - 1.8, h - h * .97, 1.7, '#fff3c2')
+        sphere(cv, w * .2, h - h * 1.0, 1.6, '#8a6a24')
+        cv.line([(6, h - h * .8), (w - 6, h - h * .8)],
+                shade('#c9a86a', 1, 200), 1.6)                          # gold trim
         box(cv, w * .72, h - h * 1.02, 16, 7, 6, '#c1272d', 'quilt')   # book
         glow(cv, w * .86, h - h * 1.05, 20, (255, 190, 110), 70)
         cyl(cv, w * .86, h - h * .92, 2, 16, '#3a2c1c')
@@ -385,9 +453,21 @@ def clock(w, h, grand=False):
             sphere(cv, w / 2, h * .2, w * .34, '#f2e3c2')
             sphere(cv, w / 2, h * .2, w * .34, '#00000000', ry=w * .34)
             cv.arc(w / 2, h * .2, w * .3, w * .3, 0, 360, shade('#8a6a24', 1), 2)
-            cv.line([(w / 2, h * .2), (w / 2, h * .2 - w * .2)], '#241626', 2)
-            cv.line([(w / 2, h * .2), (w / 2 + w * .16, h * .2 + 3)], '#241626', 2)
+            for i in range(12):
+                a = i / 12 * math.pi * 2
+                sphere(cv, w / 2 + math.cos(a) * w * .26,
+                       h * .2 + math.sin(a) * w * .26, 1.3, '#5e4a2c')
+            cv.line([(w / 2, h * .2), (w / 2 - w * .1, h * .2 - w * .17)],
+                    '#241626', 2.4)
+            cv.line([(w / 2, h * .2), (w / 2 + w * .19, h * .2 + 4)],
+                    '#241626', 2.4)
+            sphere(cv, w / 2, h * .2, 2.4, '#c1272d')
             box(cv, w * .22, h * .4, w * .56, h * .44, 5, '#2c1a10')
+            quad(cv, [(w * .26, h * .43), (w * .74, h * .43),
+                      (w * .74, h * .81), (w * .26, h * .81)],
+                 shade('#9fd8e8', 1, 42))
+            cv.line([(w * .34, h * .8), (w * .58, h * .44)],
+                    (255, 255, 255, 90), 2)
             cyl(cv, w / 2, h * .78, 2, h * .3, '#c9a86a')
             sphere(cv, w / 2, h * .8, 6.4, '#e8c15a')
             box(cv, 2, h - 7, w - 4, 7, 9, '#3a2412', 'wood')
@@ -410,15 +490,20 @@ def key_rack(w, h):
         box(cv, 0, 0, w, h, 6, '#4e2f1a', 'wood')
         box(cv, 4, 4, w - 8, h - 8, 4, '#2c1c3a', 'panels')
         for r in range(3):
-            for i in range(4):
-                cx = 10 + i * (w - 18) / 3
-                cy = 12 + r * (h - 20) / 2
-                sphere(cv, cx, cy, 2.4, '#e8c15a')
+            for i in range(3):
+                cx = 11 + i * (w - 22) / 2
+                cy = 11 + r * (h - 24) / 2
+                sphere(cv, cx, cy, 2.2, '#8a6a24')
                 if (i + r) % 3 != 2:
-                    cv.arc(cx, cy + 5, 3, 3, 0, 360, shade('#e8c15a', 1), 1.4)
-                    cv.line([(cx, cy + 8), (cx, cy + 15)], shade('#e8c15a', 1), 1.6)
-                    cv.line([(cx, cy + 13), (cx + 3.4, cy + 13)],
-                            shade('#e8c15a', 1), 1.6)
+                    glow(cv, cx, cy + 8, 9, (232, 193, 90), 34)
+                    cv.arc(cx, cy + 5.4, 3.8, 3.8, 0, 360,
+                           shade('#e8c15a', 1), 1.9)
+                    cv.line([(cx, cy + 9), (cx, cy + 17)],
+                            shade('#e8c15a', 1), 2.1)
+                    cv.line([(cx, cy + 14.4), (cx + 4.4, cy + 14.4)],
+                            shade('#e8c15a', 1), 2.1)
+                    cv.line([(cx, cy + 17), (cx + 3.4, cy + 17)],
+                            shade('#e8c15a', 1), 2.1)
     return f
 
 
@@ -457,6 +542,10 @@ def cage(w, h):
         soft_shadow(cv, w / 2, h - 1, w * .46, 4)
         box(cv, 2, h - 8, w - 4, 8, 9, '#39424f', 'metal')
         box(cv, 2, 4, w - 4, 7, 9, '#39424f', 'metal')
+        for i in range(7):  # back bars, darker + offset for depth
+            x = 9 + i * (w - 18) / 6
+            cyl(cv, x, h - 12, 1.3, h - 26, '#5b6675')
+        box(cv, 6, 10, w - 12, 5, 7, '#2c3442', 'metal')
         sphere(cv, w / 2, h * .62, w * .2, '#8a5ec9')   # captive blob
         sphere(cv, w / 2, h * .56, w * .09, '#ffffff')
         sphere(cv, w / 2, h * .56, w * .045, '#241626')
@@ -481,9 +570,9 @@ def string_lights(w, h):
                 t = i / 7
                 bx = x0 + t * w / 2
                 by = 4 + math.sin(t * math.pi) * h * .42
-                glow(cv, bx, by + 6, 13, (255, 190, 110), 85)
+                glow(cv, bx, by + 6, 11, (255, 190, 110), 58)
                 cyl(cv, bx, by + 4, 1.6, 4, '#3a2c1c')
-                sphere(cv, bx, by + 8, 3.8, '#ffd98a', ry=4.6)
+                sphere(cv, bx, by + 8, 3.2, '#ffd98a', ry=4.0)
                 sphere(cv, bx - 1.2, by + 6.4, 1.2, '#fff6e0')
     return f
 
@@ -550,8 +639,8 @@ reg('desk-chair', 40, 58, chair(40, 58, '#2c3a5e'))
 reg('reception-desk', 176, 78, desk(176, 78))
 reg('bar-counter', 110, 60, lambda cv: (
     desk(110, 60)(cv),
-    [sphere(cv, 16 + i * 26, 4, 6, c, ry=8)
-     for i, c in enumerate(['#3ee6c4', '#ff8fa3', '#ffc857', '#b388ff'])]))
+    [soul_jar(cv, 16 + i * 26, 14, 6.4, c, '#f4fbff')
+     for i, c in enumerate(['#8fe8d8', '#f5c8d8', '#f5d9a8', '#c4b5fd'])]))
 reg('altar', 84, 72, lambda cv: (
     soft_shadow(cv, 42, 70, 38, 5),
     box(cv, 8, 30, 68, 40, 13, '#3a2c4a', 'stone'),
@@ -642,22 +731,12 @@ reg('candle', 24, 40, lambda cv: (
     cyl(cv, 12, 39, 5.4, 24, '#f2e3c2'),
     cone(cv, 12, 17, 3.6, 12, '#ffc857'),
     cone(cv, 12, 17, 1.8, 8, '#fff3c2')))
-reg('potion', 30, 44, lambda cv: (
-    glow(cv, 15, 30, 18, (62, 230, 196), 70),
-    sphere(cv, 15, 31, 10.4, '#3ee6c4', ry=12),
-    cyl(cv, 15, 22, 3.6, 13, '#2e7d6b'),
-    box(cv, 11, 4, 8, 6, 4, '#8a6a3a', 'wood'),
-    sphere(cv, 11, 27, 2.2, '#e8fff8')))
+reg('potion', 30, 44, lambda cv: soul_jar(
+    cv, 15, 43, 10.6, '#8fe8d8', '#eafff8', full=True))
 for _nm, _full in (('soul-jar-empty', False), ('soul-jar-full', True)):
     def _jar(cv, full=_full):
-        if full:
-            glow(cv, 18, 28, 22, (179, 136, 255), 85)
-        sphere(cv, 18, 29, 12.4, '#b388ff' if full else '#8a9ab5', ry=14.6)
-        box(cv, 11, 8, 14, 6, 5, '#8a6a3a', 'wood')
-        if full:
-            sphere(cv, 14, 27, 1.9, '#241626')
-            sphere(cv, 22, 27, 1.9, '#241626')
-            cv.arc(18, 31, 4.4, 3.6, 15, 165, shade('#241626', 1), 1.4)
+        soul_jar(cv, 18, 45, 12.6, '#c4b5fd' if full else '#a8b8c8',
+                 '#f0eaff', full=full)
     reg(_nm, 36, 46, _jar)
 reg('cash', 44, 30, lambda cv: (
     box(cv, 3, 12, 38, 16, 8, '#2e7d4f', 'panels'),
