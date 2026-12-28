@@ -110,13 +110,13 @@ function renderStartDesktop(focusSel){
    ('<div style="margin-top:9px"><span class="modeLabel">🎮 GAME MODE · '+modeIcon+" "+selectedGameMode.toUpperCase()+'</span></div>'+
    '<div class="startOS">TricksterOS 6.66 · monster motel</div>')+
    '<div class="startTop"><button type="button" id="startBtn" class="startInside" '+
-   'aria-label="Back">← Back</button>'+
-   '<div class="startTopHint">'+(startMenuOpen?modeIcon+" "+selectedGameMode+" picked — Continue or New Game 👇"
-     :"")+"</div></div>"+
+   'aria-label="Start — go forwards into the game">▶ Start</button>'+
+   '<div class="startTopHint">'+(startMenuOpen?modeIcon+" "+selectedGameMode+" picked — press ▶ Start to go into your motel 👇"
+     :"▶ Start goes forwards — or press a picture 🌙🏚️🦇")+"</div></div>"+
    (startMenuOpen?"":'<div class="startScene" role="group" aria-label="Game mode pictures">'+
-    '<button type="button" class="startSceneBtn" data-game-mode="cosy" aria-label="Cosy Hell game mode">🌙</button>'+
-    '<button type="button" class="startSceneBtn" data-game-mode="classic" aria-label="Classic Motel game mode">🏚️</button>'+
-    '<button type="button" class="startSceneBtn" data-game-mode="hell" aria-label="Hell Motel game mode">🦇</button></div>')+
+    '<button type="button" class="startSceneBtn'+(selectedGameMode==="Cosy Hell"?' selected':'')+'" data-game-mode="cosy" aria-pressed="'+(selectedGameMode==="Cosy Hell")+'" aria-label="Cosy Hell game mode">🌙</button>'+
+    '<button type="button" class="startSceneBtn'+(selectedGameMode==="Classic Motel"?' selected':'')+'" data-game-mode="classic" aria-pressed="'+(selectedGameMode==="Classic Motel")+'" aria-label="Classic Motel game mode">🏚️</button>'+
+    '<button type="button" class="startSceneBtn'+(selectedGameMode==="Hell Motel"?' selected':'')+'" data-game-mode="hell" aria-pressed="'+(selectedGameMode==="Hell Motel")+'" aria-label="Hell Motel game mode">🦇</button></div>')+
    '<div class="startSavePill" role="status">'+info.pill+"</div>"+
    (startMenuOpen
     ?'<nav class="startMenu" id="startMenu" aria-label="Start menu"><div class="startMenuTitle">'+modeIcon+" "+selectedGameMode+' — pick one</div><div class="startIcons">'+
@@ -137,12 +137,15 @@ function renderStartDesktop(focusSel){
   if(startMenuOpen&&!startPanel){startMenuOpen=false;renderStartDesktop("#startBtn");}});
  const startBtnEl=$("startBtn");
  if(startBtnEl)startBtnEl.onclick=()=>{beep(587,.08,"sine",.02);
-  /* Corey: big button is Back — panel back to pick-one, pick-one
-     back to the moon/house/bat pictures, pictures back to the
-     devil splash. Pictures enter the modes. */
+  /* Corey: big ▶ Start goes FORWARDS, never back — pictures to the
+     Continue / New Game menu, then straight into the game (Continue,
+     or New Game if the core has fallen). The moon/house/bat pictures
+     still enter their game modes directly (bat = Hell Motel, gold
+     highlight on the picked picture). */
   if(startPanel){startPanel=null;startMenuOpen=true;renderStartDesktop("#startBtn");return;}
-  if(startMenuOpen){startMenuOpen=false;renderStartDesktop("#startBtn");return;}
-  showIntroPicture();};
+  if(!startMenuOpen){startMenuOpen=true;renderStartDesktop(info.over?'[data-start-act="new"]':'[data-start-act="continue"]');return;}
+  if(info.over){openGmFromStartup(()=>{renderNew();openMenu("new");});return;}
+  manualContinue();};
  live.querySelectorAll("[data-game-mode]").forEach(b=>b.onclick=()=>{
   const mode=b.dataset.gameMode;beep(660,.1,"sine",.025);
   if(mode==="cosy"){selectedGameMode="Cosy Hell";setGraphics("cosy");}
@@ -176,7 +179,7 @@ function showStartDesktop(openMenu){
  pcOpen=true;pcBooted=true;pcBootFinishing=false;paused=true;syncPauseBtn();
  $("gameMenu").hidden=true;gmConfirmCb=null;$("gmConfirm").hidden=true;gmMsg("");
  const el=$("pcBoot");el.hidden=false;el.classList.add("live");
- el.setAttribute("aria-label","Abandoned Motel start screen — press the moon, house or bat picture to enter its game mode, then Continue, New Game, Options, Settings, Save Slots or How to Play. The big Back button goes back a screen.");
+ el.setAttribute("aria-label","Abandoned Motel start screen — press the moon, house or bat picture to enter its game mode, then Continue, New Game, Options, Settings, Save Slots or How to Play. The big Start button goes forwards to Continue / New Game.");
  $("pcBootView").hidden=true;$("pcLiveView").hidden=false;
  renderStartDesktop(openMenu?'[data-start-act="continue"]':"#startBtn");}
 let christmasTimer=null,christmasDevilTimer=null,christmasDevilHideTimer=null,christmasDevilShown=false;
